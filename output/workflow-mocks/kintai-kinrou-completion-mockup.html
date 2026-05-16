@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>勤怠入力 → 完了メール（完成図モック）</title>
+    <!-- モック用途: Tailwind CDN。本番ではビルド済み CSS 推奨（下の sr-only 等は Tailwind 非依存で定義） -->
+    <style>
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border-width: 0;
+      }
+      .skip-link {
+        position: absolute;
+        left: 0.5rem;
+        top: -6rem;
+        z-index: 50;
+        border-radius: 0.375rem;
+        background: #1e293b;
+        color: #fff;
+        padding: 0.5rem 1rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+        text-decoration: none;
+        box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
+      }
+      .skip-link:focus {
+        top: 0.5rem;
+        outline: 2px solid #3b82f6;
+        outline-offset: 2px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+JP:wght@400;600&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ["'IBM Plex Sans JP'", "system-ui", "sans-serif"],
+            },
+          },
+        },
+      };
+    </script>
+  </head>
+  <body class="min-h-screen bg-gradient-to-br from-slate-100 via-amber-50/40 to-slate-200 font-sans text-slate-800 antialiased">
+    <a class="skip-link" href="#main-content">本文へスキップ</a>
+    <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+      <header class="mb-8 text-center">
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">勤怠入力 → 自分宛・完了メール</h1>
+        <p class="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-slate-600">
+          完成形の<strong class="font-semibold">手順4（黄色の枠）</strong>に、自分宛・完了メールの例を載せています。勤怠の入力画面は載せていません。
+        </p>
+      </header>
+
+      <main id="main-content" tabindex="-1">
+      <!-- 完成形の絵：エンドツーエンドの一枚図 -->
+      <section
+        class="mb-10 rounded-2xl border-2 border-slate-300/90 bg-gradient-to-b from-white to-slate-50 px-4 py-6 shadow-lg shadow-slate-900/10 sm:px-6"
+        aria-labelledby="complete-picture-heading"
+      >
+        <h2 id="complete-picture-heading" class="text-center text-lg font-bold text-slate-900 sm:text-xl">完成形の絵</h2>
+        <p class="mx-auto mt-2 max-w-3xl text-center text-sm font-medium leading-snug text-slate-800">
+          夜のうちに「勤怠を開いてほしい」と自分へ通知し、入力のあと今日の勤務が短いメールで返ってくる<strong class="font-semibold">体験イメージ</strong>です。
+        </p>
+        <p class="mx-auto mt-3 max-w-3xl text-center text-sm leading-relaxed text-slate-600">
+          平日<strong class="font-semibold text-slate-800">19時以降</strong>に<strong class="font-semibold text-slate-800">ロック解除</strong>したタイミングで届くリマインドには、
+          <strong class="font-semibold text-slate-800">出退・休憩の入力を促す文面</strong>と<strong class="font-semibold text-slate-800">勤怠を開くURL</strong>だけが入ります。
+        </p>
+        <p class="mx-auto mt-2 max-w-3xl text-center text-sm leading-relaxed text-slate-600">
+          入力して保存したあと、<strong class="font-semibold text-slate-800">日付・勤務の時間帯・休憩</strong>だけが読める短い完了メールが自分宛に届く想定です。
+        </p>
+        <div
+          class="mx-auto mt-4 max-w-3xl rounded-lg border border-slate-200 bg-slate-50/95 px-4 py-3 text-left text-xs leading-relaxed text-slate-700 ring-1 ring-slate-100"
+          role="note"
+        >
+          <p>
+            <strong class="font-semibold text-slate-900">補足:</strong> 上の「ロック解除」は<strong class="font-semibold text-slate-900">読み手がつかみやすい例示</strong>です。
+          </p>
+          <p class="mt-1.5">
+            下の<strong class="font-semibold text-slate-900">「選んだサービス構成」</strong>では、主トリガーを
+            <strong class="font-semibold text-slate-900">GitHub Actions の定期実行（<code class="rounded bg-white px-1 py-0.5 font-mono text-[11px] text-slate-800 ring-1 ring-slate-200">schedule</code>）</strong>に寄せています（設計フレーム内の実装メモも参照）。
+          </p>
+        </div>
+
+        <div
+          class="mx-auto mt-8 flex max-w-5xl flex-col items-center gap-1 lg:flex-row lg:flex-wrap lg:items-stretch lg:justify-center lg:gap-x-2 lg:gap-y-3"
+          aria-label="完成までの4手順（矢印は装飾）"
+        >
+          <div class="w-full max-w-md shrink-0 lg:max-w-[13rem] lg:flex-[0_1_13rem]">
+            <div
+              class="flex min-h-0 flex-col rounded-xl border border-violet-200 bg-violet-50 px-4 py-4 text-center shadow-sm ring-1 ring-violet-100 lg:min-h-[15rem]"
+            >
+              <h3 class="text-xs font-bold tracking-tight text-violet-900">手順1 · トリガー</h3>
+              <p class="mt-2 text-sm font-semibold leading-snug text-slate-900">平日・19:00以降</p>
+              <p class="mt-1 text-sm font-semibold text-slate-900">ロック画面を解除</p>
+              <p class="mt-2 border-t border-violet-200 pt-2 text-xs text-slate-600">リマインドは<strong class="text-slate-800">1日1通まで</strong></p>
+            </div>
+          </div>
+          <div class="flex h-9 shrink-0 items-center justify-center text-xl font-semibold text-slate-600 lg:h-auto lg:w-8" aria-hidden="true">
+            <span class="lg:hidden">↓</span>
+            <span class="hidden lg:inline">→</span>
+          </div>
+          <div class="w-full max-w-md shrink-0 lg:max-w-[22rem] lg:flex-[1_1_18rem]">
+            <div
+              class="flex min-h-0 flex-col rounded-xl border border-sky-200 bg-sky-50 px-4 py-4 text-left shadow-sm ring-1 ring-sky-100 lg:min-h-[15rem]"
+            >
+              <h3 class="text-center text-xs font-bold tracking-tight text-sky-900">手順2 · 届くメール</h3>
+              <p class="mt-2 text-[11px] font-medium text-sky-800/90">※件名・URL はすべて架空の例です。</p>
+              <p class="mt-3 text-sm font-semibold text-slate-900">件名（例）</p>
+              <p class="mt-0.5 rounded bg-white/80 px-2 py-1 font-mono text-xs text-slate-800 ring-1 ring-slate-200">【勤怠】本日の勤怠入力</p>
+              <p class="mt-3 text-sm font-semibold text-slate-900">本文の要旨</p>
+              <p class="mt-1 text-sm leading-relaxed text-slate-700">
+                本日分の勤怠入力をお願いします。勤務の開始・終了時刻と休憩をご入力ください。下のURLから開いてください。よろしくお願いします。
+              </p>
+              <p class="mt-2 break-all font-mono text-xs text-sky-900">https://勤怠.example/…</p>
+            </div>
+          </div>
+          <div class="flex h-9 shrink-0 items-center justify-center text-xl font-semibold text-slate-600 lg:h-auto lg:w-8" aria-hidden="true">
+            <span class="lg:hidden">↓</span>
+            <span class="hidden lg:inline">→</span>
+          </div>
+          <div class="w-full max-w-md shrink-0 lg:max-w-[13rem] lg:flex-[0_1_13rem]">
+            <div
+              class="flex min-h-0 flex-col rounded-xl border border-teal-200 bg-teal-50 px-4 py-4 text-center shadow-sm ring-1 ring-teal-100 lg:min-h-[15rem]"
+            >
+              <h3 class="text-xs font-bold tracking-tight text-teal-950">手順3 · あなたの作業</h3>
+              <p class="mt-2 text-sm font-semibold leading-snug text-slate-900">URLを開く</p>
+              <p class="mt-1 text-sm text-slate-700">開始・終了と休憩を入力</p>
+              <p class="mt-1 text-sm font-semibold text-slate-900">保存／確定</p>
+            </div>
+          </div>
+          <div class="flex h-9 shrink-0 items-center justify-center text-xl font-semibold text-slate-600 lg:h-auto lg:w-8" aria-hidden="true">
+            <span class="lg:hidden">↓</span>
+            <span class="hidden lg:inline">→</span>
+          </div>
+          <div class="w-full max-w-md shrink-0 lg:max-w-[22rem] lg:flex-[1_1_18rem]">
+            <div
+              class="flex min-h-0 flex-col rounded-xl border-2 border-amber-400 bg-gradient-to-b from-amber-50/90 to-amber-100/80 px-4 py-4 text-left shadow-md shadow-amber-900/10 ring-2 ring-amber-200/90 lg:min-h-[15rem]"
+            >
+              <h3 class="text-center text-xs font-bold tracking-tight text-amber-950">手順4 · 完了</h3>
+              <p class="mt-2 text-center text-sm font-semibold text-slate-900">自分宛メール（プレビュー）</p>
+              <p class="mt-1 text-center text-[11px] font-medium text-slate-700">※架空の例です。</p>
+              <div class="mt-3 rounded-lg border border-slate-200 bg-white p-3 shadow-sm ring-1 ring-slate-100">
+                <p class="text-sm font-semibold text-slate-900">件名（例）</p>
+                <p class="mt-0.5 rounded bg-slate-50 px-2 py-1 font-mono text-xs text-slate-900 ring-1 ring-slate-200">【勤怠】2026-04-12 入力完了</p>
+                <p class="mt-3 text-sm font-semibold text-slate-900">本文</p>
+                <dl class="mt-1 grid grid-cols-[5.25rem_1fr] gap-x-2 gap-y-1 text-xs leading-snug text-slate-900">
+                  <dt class="font-semibold text-slate-800">日付</dt>
+                  <dd><time datetime="2026-04-12">2026-04-12（日）</time></dd>
+                  <dt class="font-semibold text-slate-800">勤務</dt>
+                  <dd>8:00〜17:00<span class="text-slate-600">（開始〜終了）</span></dd>
+                  <dt class="font-semibold text-slate-800">休憩</dt>
+                  <dd>1時間</dd>
+                </dl>
+              </div>
+              <p class="mt-3 border-t border-amber-400/80 pt-2 text-center text-xs font-medium text-slate-900">
+                保存<strong class="font-semibold text-slate-950">1回につき1通</strong>
+              </p>
+            </div>
+          </div>
+        </div>
+        <p class="mt-6 text-center text-xs text-slate-500">下の「設計フレーム」と「選んだサービス構成」は、この流れを分解して書いたものです。</p>
+      </section>
+
+      <section
+        class="mb-8 overflow-hidden rounded-2xl border border-indigo-200/90 bg-gradient-to-br from-indigo-50 via-white to-sky-50/80 px-5 py-5 shadow-md shadow-indigo-900/5 ring-1 ring-indigo-100 sm:px-6"
+        aria-labelledby="pipeline-heading"
+      >
+        <h2 id="pipeline-heading" class="text-lg font-bold tracking-tight text-indigo-950">設計フレーム（4つの決めごと）</h2>
+        <p class="mt-2 text-sm leading-relaxed text-slate-700">
+          ツールや自動化を組むとき、次の<strong class="font-semibold text-slate-900">4つを先に決める</strong>と迷子になりにくいです。以下のカードは、このページの勤怠リマインド〜完了メールのストーリーに当てはめた
+          <strong class="font-semibold text-slate-900">例</strong>です（実装は未確定のままでOK）。
+        </p>
+
+        <ol class="mt-5 grid list-none gap-4 p-0 sm:grid-cols-2">
+          <li class="rounded-xl bg-white/95 p-4 shadow-sm ring-1 ring-indigo-100/90">
+            <div class="flex items-start gap-3">
+              <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-sm font-bold text-white">1</span>
+              <div class="min-w-0">
+                <h3 class="text-base font-bold text-indigo-950">トリガー</h3>
+                <p class="mt-0.5 text-xs font-semibold tracking-tight text-indigo-800">いつ・何をきっかけに動くか</p>
+                <p class="mt-2 text-sm font-medium leading-snug text-indigo-950">一言で言うと、「いつ自動化を起動するか」のルールを決める。</p>
+                <p class="mt-2 text-sm leading-relaxed text-slate-700">
+                  <strong class="text-slate-900">例:</strong> 平日（月〜金）かつ<strong class="font-semibold">19:00以降</strong>に、当日はじめての
+                  <strong class="font-semibold">ロック解除</strong>を検知したとき。<strong class="font-semibold">メールは1回だけ</strong>（同じ日・同じ夜に何度ロック解除しても
+                  <strong class="font-semibold">2通目は送らない</strong>）。重複防止はソース元の「今日送ったか」状態で担保。
+                </p>
+              </div>
+            </div>
+          </li>
+          <li class="rounded-xl bg-white/95 p-4 shadow-sm ring-1 ring-indigo-100/90">
+            <div class="flex items-start gap-3">
+              <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-sm font-bold text-white">2</span>
+              <div class="min-w-0">
+                <h3 class="text-base font-bold text-indigo-950">ソース元</h3>
+                <p class="mt-0.5 text-xs font-semibold tracking-tight text-indigo-800">データがある場所を決める</p>
+                <p class="mt-2 text-sm font-medium leading-snug text-indigo-950">一言で言うと、「どのデータを正として読むか」を決める。</p>
+                <p class="mt-2 text-sm leading-relaxed text-slate-700">
+                  <strong class="text-slate-900">例:</strong> 勤怠URL・件名テンプレ・自分のメールアドレスは<strong class="font-semibold">設定ファイル（JSON）</strong>か
+                  <strong class="font-semibold">ショートカット内の定数</strong>。「今日送ったか」は<strong class="font-semibold">端末ローカルの小さな状態ファイル</strong>（<strong class="font-semibold">メール1回制限</strong>のため）。勤怠の<strong class="font-semibold">実績そのもの</strong>は原則
+                  <strong class="font-semibold">勤怠システム側が正</strong>とし、リマインドツールは触らないのが安全。
+                </p>
+              </div>
+            </div>
+          </li>
+          <li class="rounded-xl bg-white/95 p-4 shadow-sm ring-1 ring-indigo-100/90">
+            <div class="flex items-start gap-3">
+              <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-sm font-bold text-white">3</span>
+              <div class="min-w-0">
+                <h3 class="text-base font-bold text-indigo-950">処理する場所</h3>
+                <p class="mt-0.5 text-xs font-semibold tracking-tight text-indigo-800">加工してレポートにする場所</p>
+                <p class="mt-2 text-sm font-medium leading-snug text-indigo-950">一言で言うと、「どこで文面を組み立てて送るか」を決める。</p>
+                <p class="mt-2 text-sm leading-relaxed text-slate-700">
+                  <strong class="text-slate-900">例:</strong> リマインド本文は<strong class="font-semibold">出退・休憩の入力依頼＋勤怠URL</strong>に絞る。完了メール本文は<strong class="font-semibold">日付・勤務の開始〜終了時刻・休憩</strong>など、確認に足る最小行だけにする。組み立ては
+                  <strong class="font-semibold">端末上のショートカット</strong>、または<strong class="font-semibold">クラウドの小さな関数＋メールAPI</strong>。送信は端末のメールアプリからでもAPIでもよいが、
+                  いずれも<strong class="font-semibold">同じ処理でメールを連投しない</strong>（リマインドは日1回、完了は保存1回につき1通、などルールを固定）。
+                </p>
+              </div>
+            </div>
+          </li>
+          <li class="rounded-xl bg-white/95 p-4 shadow-sm ring-1 ring-indigo-100/90">
+            <div class="flex items-start gap-3">
+              <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-sm font-bold text-white">4</span>
+              <div class="min-w-0">
+                <h3 class="text-base font-bold text-indigo-950">届ける先</h3>
+                <p class="mt-0.5 text-xs font-semibold tracking-tight text-indigo-800">完成したレポートを届ける先</p>
+                <p class="mt-2 text-sm font-medium leading-snug text-indigo-950">一言で言うと、「誰のどの受け口に届けるか」を決める。</p>
+                <p class="mt-2 text-sm leading-relaxed text-slate-700">
+                  <strong class="text-slate-900">例:</strong> リマインドも完了報告も<strong class="font-semibold">自分のメール（To のみ）</strong>。どちらのメールも
+                  <strong class="font-semibold">決めたタイミングでは1回だけ</strong>届くようにする（スパムにならない）。将来、上司共有が必要なら別チャネル（Slackの自分DM等）を
+                  <strong class="font-semibold">追加の届け先</strong>として決める、と分けておくと拡張しやすい。
+                </p>
+              </div>
+            </div>
+          </li>
+        </ol>
+
+        <div class="mt-5 rounded-xl border border-dashed border-indigo-200 bg-white/70 px-4 py-3 text-xs leading-relaxed text-slate-600">
+          <p>
+            <strong class="font-semibold text-slate-800">実装メモ:</strong>
+            下の<strong class="font-semibold text-slate-800">選んだサービス構成</strong>では、主トリガーは<strong class="font-semibold">GitHub Actions の定期実行</strong>に寄せると端末差の影響を受けにくくなります。
+            iOSの「ショートカット」だけで<strong class="font-semibold">ロック解除だけ</strong>を常に安定トリガにするのは端末・OS版で難しさがあることがあります。近い体験なら
+            <strong class="font-semibold">平日19:05の時刻オートメーション</strong>＋通知／メール、<strong class="font-semibold">AndroidのMacroDroid等</strong>で「画面アンロック＋曜日＋時刻」の組合せ、などが現実的なことが多いです。メール送信は
+            <strong class="font-semibold">メールアプリ連携・クラウドの送信API</strong>が別途必要になることがあります。
+          </p>
+          <p class="mt-2">
+            Apple公式（ショートカットの案内）:
+            <a
+              class="font-medium text-indigo-800 underline decoration-indigo-300 underline-offset-2 hover:text-indigo-950"
+              href="https://support.apple.com/guide/shortcuts/welcome/ios"
+              rel="noopener noreferrer"
+              target="_blank"
+              >https://support.apple.com/guide/shortcuts/welcome/ios<span class="sr-only">（新しいタブで開きます）</span></a>
+          </p>
+        </div>
+      </section>
+
+      <section
+        class="mb-8 overflow-hidden rounded-2xl border border-emerald-200/90 bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/60 px-5 py-5 shadow-md shadow-emerald-900/5 ring-1 ring-emerald-100 sm:px-6"
+        aria-labelledby="chosen-stack-heading"
+      >
+        <h2 id="chosen-stack-heading" class="text-lg font-bold tracking-tight text-emerald-950">選んだサービス構成</h2>
+        <p class="mt-2 text-sm leading-relaxed text-slate-700">
+          <strong class="font-semibold text-slate-900">上の設計フレーム（4つの決めごと）</strong>に対応させ、講義の<strong class="font-semibold text-slate-900">4つのパーツ</strong>ごとに次のサービスを当てはめた完成図用の設定です。トリガーと処理は
+          <strong class="font-semibold text-slate-900">同じ GitHub Actions ワークフロー</strong>にまとめ、設定と版管理は
+          <strong class="font-semibold text-slate-900">Git リポジトリ</strong>、通知は<strong class="font-semibold text-slate-900">自分宛メール</strong>（SMTP や Resend 等の API）にします。
+        </p>
+        <div class="mt-4 overflow-x-auto rounded-xl border border-emerald-200/80 bg-white/90 shadow-sm ring-1 ring-emerald-100/80 sm:overflow-visible">
+          <table class="w-full min-w-0 border-collapse text-left text-sm text-slate-800 max-sm:min-w-0">
+            <caption class="sr-only">
+              4つのパーツごとに選んだサービス
+            </caption>
+            <thead>
+              <tr class="border-b border-emerald-200 bg-emerald-50/80">
+                <th scope="col" class="px-4 py-3 font-bold text-emerald-950">パーツ</th>
+                <th scope="col" class="px-4 py-3 font-bold text-emerald-950">採用するサービス</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-emerald-100">
+              <tr>
+                <th scope="row" class="w-[28%] max-w-[9rem] px-4 py-3 align-top text-sm font-semibold leading-snug text-slate-900 sm:max-w-none sm:whitespace-nowrap">トリガー</th>
+                <td class="px-4 py-3 leading-relaxed text-slate-700">
+                  <strong class="font-semibold text-emerald-900">GitHub Actions</strong>
+                  <span class="text-slate-600">（例: <code class="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-800">schedule</code> で平日の定時に起動。端末のロック解除トリガーは不安定になりやすいので、本構成では定期実行を主にする想定）</span>
+                </td>
+              </tr>
+              <tr>
+                <th scope="row" class="w-[28%] max-w-[9rem] px-4 py-3 align-top text-sm font-semibold leading-snug text-slate-900 sm:max-w-none sm:whitespace-nowrap">ソース元</th>
+                <td class="px-4 py-3 leading-relaxed text-slate-700">
+                  <strong class="font-semibold text-emerald-900">Gitリポジトリ</strong>
+                  <span class="text-slate-600">（勤怠URL・件名テンプレ・送信先などを YAML / JSON でコミット。「今日送ったか」は Actions のキャッシュやリポジトリ上の状態で持つ）</span>
+                </td>
+              </tr>
+              <tr>
+                <th scope="row" class="w-[28%] max-w-[9rem] px-4 py-3 align-top text-sm font-semibold leading-snug text-slate-900 sm:max-w-none sm:whitespace-nowrap">処理する場所</th>
+                <td class="px-4 py-3 leading-relaxed text-slate-700">
+                  <strong class="font-semibold text-emerald-900">GitHub Actions（同一ワークフロー）</strong>
+                  <span class="text-slate-600">（条件判定・本文の組み立て・送信までを1本の workflow にまとめる）</span>
+                </td>
+              </tr>
+              <tr>
+                <th scope="row" class="w-[28%] max-w-[9rem] px-4 py-3 align-top text-sm font-semibold leading-snug text-slate-900 sm:max-w-none sm:whitespace-nowrap">届け先</th>
+                <td class="px-4 py-3 leading-relaxed text-slate-700">
+                  <strong class="font-semibold text-emerald-900">メール</strong>
+                  <span class="text-slate-600">（自分の受信箱へ To のみ。APIキーや SMTP パスワードは GitHub の Repository secrets に置く）</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      </main>
+
+      <footer class="mt-12 border-t border-slate-200/80 pt-8 text-center text-sm leading-relaxed text-slate-600">
+        <p>個人用モック。ブラウザでこのファイルを開いて表示確認できます。</p>
+        <p class="mt-2 text-xs text-slate-500">このHTMLを開いただけではメールは送信されません。</p>
+        <p class="mt-3 text-xs text-slate-400">表示モック: スタイルは Tailwind CSS CDN（本番ではビルド済み CSS への置き換え推奨）。外部フォントは Google Fonts を参照します。</p>
+      </footer>
+    </div>
+  </body>
+</html>

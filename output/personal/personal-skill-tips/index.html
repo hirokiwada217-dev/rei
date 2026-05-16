@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+  <meta name="googlebot" content="noindex, nofollow">
+  <meta property="og:title" content="パーソナル図解スキルを作るときの工夫">
+  <meta property="og:description" content="倉庫作業向けAI図解スキルを作ったときの設計。汎用スキルの継承・参照3分割の下地に加え、ペルソナ・模範解答・制約・数値化・用語分解まで7つの柱で整理。">
+  <meta property="og:type" content="article">
+  <title>パーソナル図解スキルを作るときの工夫</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23FFFFFF'/><rect x='8' y='8' width='84' height='84' rx='14' fill='none' stroke='%233B82F6' stroke-width='4'/><circle cx='32' cy='40' r='10' fill='%233B82F6' opacity='0.8'/><circle cx='68' cy='40' r='10' fill='%2360A5FA' opacity='0.8'/><rect x='25' y='62' width='50' height='6' rx='3' fill='%2394A3B8' opacity='0.6'/><rect x='30' y='74' width='40' height='6' rx='3' fill='%2394A3B8' opacity='0.3'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ads: {
+              bg: '#FFFFFF',
+              surface: '#F8FAFC',
+              hover: '#F1F5F9',
+              border: '#E2E8F0',
+              accent: '#3B82F6',
+              'accent-light': '#2563EB',
+              text: '#1E293B',
+              muted: '#64748B',
+              dim: '#94A3B8',
+              positive: '#10B981',
+              negative: '#EF4444',
+              warning: '#F59E0B',
+            }
+          },
+          fontFamily: {
+            sans: ['"Noto Sans JP"', '"Hiragino Sans"', '"Hiragino Kaku Gothic ProN"', '"Yu Gothic UI"', '"Meiryo"', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      body { border-top: none !important; }
+      .rounded-xl { break-inside: avoid; }
+      .md\:flex-row { flex-direction: row !important; }
+      .md\:hidden { display: none !important; }
+      .hidden.md\:block { display: block !important; }
+      .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+      .sm\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+      .md\:mb-20 { margin-bottom: 5rem !important; }
+      .md\:py-16 { padding-top: 4rem !important; padding-bottom: 4rem !important; }
+      .bg-clip-text.text-transparent {
+        -webkit-background-clip: initial !important;
+        background-clip: initial !important;
+        color: #2563EB !important;
+        -webkit-text-fill-color: #2563EB !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-ads-bg text-slate-600 antialiased leading-relaxed border-t-4 border-ads-accent">
+  <div class="no-print max-w-3xl mx-auto px-5 pt-2 flex justify-end">
+    <button onclick="window.print()" class="flex items-center gap-1.5 text-xs text-ads-dim hover:text-ads-accent transition-colors cursor-pointer">
+      <i data-lucide="download" class="w-3.5 h-3.5"></i>
+      PDF
+    </button>
+  </div>
+  <main class="max-w-3xl mx-auto px-5 py-10 md:py-16">
+<!-- CONTENT_START -->
+
+<!-- ============================================================ -->
+<!--  HERO                                                        -->
+<!-- ============================================================ -->
+<div class="text-center mb-8 md:mb-10">
+  <div class="inline-flex items-center gap-2 bg-ads-accent/10 text-ads-accent-light px-4 py-1.5 rounded-full text-sm font-medium mb-6">
+    <i data-lucide="wrench" class="w-4 h-4"></i>
+    AIスキル設計
+  </div>
+  <h1 class="text-3xl md:text-5xl font-black text-slate-900 tracking-tight mb-6">
+    パーソナル図解スキルを<br>作るときの工夫
+  </h1>
+  <p class="text-lg text-ads-muted max-w-xl mx-auto leading-relaxed">
+    職場には海外の人もいる。わざとシンプルにすることで、<br>
+    誰でも見落としなく動けるようにした。
+  </p>
+</div>
+
+
+<!-- ============================================================ -->
+<!--  ONE-PAGE SUMMARY                                            -->
+<!-- ============================================================ -->
+<div class="bg-ads-surface border border-ads-border rounded-2xl p-6 md:p-10 mb-6">
+  <div class="text-center mb-8 md:mb-10">
+    <p class="text-xl md:text-2xl font-black text-slate-900 mb-2">
+      継承で土台を固め、<span class="text-ads-accent-light">参照を分け、制約で守り、数値で伝える</span>
+    </p>
+    <p class="text-sm text-ads-muted">
+      「何度使っても安定する」図解スキルを作るために実践した<strong class="text-slate-700">設計の下地（2）</strong>と<strong class="text-slate-700">具体の工夫（5）</strong>、計7つの柱
+    </p>
+  </div>
+
+  <div class="flex items-center gap-4 mb-6">
+    <div class="flex-1 border-t border-ads-border/50"></div>
+    <div class="text-[11px] text-ads-dim font-medium">今回の柱（設計2＋工夫5）</div>
+    <div class="flex-1 border-t border-ads-border/50"></div>
+  </div>
+
+  <div class="flex flex-wrap justify-center gap-2">
+    <div class="flex items-center gap-1.5 bg-white border border-ads-border rounded-full px-3.5 py-1.5 text-xs text-slate-700">
+      <i data-lucide="git-branch" class="w-3.5 h-3.5 text-blue-500"></i>
+      汎用スキルを継承
+    </div>
+    <div class="flex items-center gap-1.5 bg-white border border-ads-border rounded-full px-3.5 py-1.5 text-xs text-slate-700">
+      <i data-lucide="layout-grid" class="w-3.5 h-3.5 text-indigo-500"></i>
+      参照を3ファイルに分割
+    </div>
+    <div class="flex items-center gap-1.5 bg-white border border-ads-border rounded-full px-3.5 py-1.5 text-xs text-slate-700">
+      <i data-lucide="user" class="w-3.5 h-3.5 text-amber-500"></i>
+      ペルソナで品質基準
+    </div>
+    <div class="flex items-center gap-1.5 bg-white border border-ads-border rounded-full px-3.5 py-1.5 text-xs text-slate-700">
+      <i data-lucide="file-check" class="w-3.5 h-3.5 text-emerald-500"></i>
+      模範解答に理由も記録
+    </div>
+    <div class="flex items-center gap-1.5 bg-white border border-ads-border rounded-full px-3.5 py-1.5 text-xs text-slate-700">
+      <i data-lucide="shield-off" class="w-3.5 h-3.5 text-red-500"></i>
+      禁止事項を明文化
+    </div>
+    <div class="flex items-center gap-1.5 bg-white border border-ads-border rounded-full px-3.5 py-1.5 text-xs text-slate-700">
+      <i data-lucide="timer" class="w-3.5 h-3.5 text-cyan-500"></i>
+      Before/Afterを数値化
+    </div>
+    <div class="flex items-center gap-1.5 bg-white border border-ads-border rounded-full px-3.5 py-1.5 text-xs text-slate-700">
+      <i data-lucide="type" class="w-3.5 h-3.5 text-violet-500"></i>
+      専門用語を操作に分解
+    </div>
+  </div>
+</div>
+
+<p class="text-center text-ads-muted mb-16 md:mb-20">
+  ここから先で、設計の下地から各工夫をひとつずつ解説していきます。
+</p>
+
+
+<!-- ============================================================ -->
+<!--  SECTION 0: 継承と参照ファイルの分割（notes と同期）              -->
+<!-- ============================================================ -->
+<section class="mb-16 md:mb-20">
+  <div class="flex items-center gap-3 mb-8">
+    <div class="flex items-center justify-center w-10 h-10 rounded-lg bg-blue-500/10 flex-shrink-0">
+      <i data-lucide="layers" class="w-5 h-5 text-blue-600"></i>
+    </div>
+    <h2 class="text-xl md:text-2xl font-bold text-slate-900">設計の下地 — 汎用スキルの継承と参照ファイルの分割</h2>
+  </div>
+
+  <p class="mb-8 leading-relaxed">
+    ゼロから作り直すのではなく、既存の汎用図解スキル（<code class="text-xs bg-slate-100 px-1.5 py-0.5 rounded">creating-visual-explainers</code>）を<strong class="text-slate-900">ベースとして継承</strong>し、倉庫ドメインに必要な差分だけを上書きする方針にした。HTMLの額縁やデプロイ手順は流用し、用語の難しさと判断フローの複雑さだけを追加で解決する。
+  </p>
+
+  <div class="bg-ads-surface border border-ads-border rounded-xl p-6 md:p-8 mb-8 font-mono text-xs text-slate-700 leading-relaxed">
+    creating-visual-explainers/  ← 汎用（HTML額縁・デプロイ手順）<br>
+    diagram-souko/               ← 倉庫特化（用語集・パターン・品質基準）<br>
+    &nbsp;&nbsp;└── references/<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;├── glossary.md        ← 倉庫用語 → 平易な言葉<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;├── visual-patterns.md ← コンテンツの種類 → HTMLパターン<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└── exemplar.md        ← 実例と「なぜ良いか」
+  </div>
+
+  <p class="mb-6 leading-relaxed">
+    スキル本体（<code class="text-xs bg-slate-100 px-1.5 py-0.5 rounded">SKILL.md</code>）には<strong class="text-slate-900">「何をするか」だけ</strong>を書き、詳細な知識は上記3ファイルに分離した。一枚に全部書くと長大になり参照しきれないため、<strong class="text-slate-900">フェーズごとに必要なファイルだけ読む</strong>構造にしている。
+  </p>
+
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div class="bg-blue-500/5 border border-blue-500/20 rounded-xl p-5">
+      <p class="font-bold text-blue-800 text-sm mb-2">glossary.md</p>
+      <p class="text-xs text-ads-muted leading-relaxed">現場用語を平易な言葉へ。用語は増えるので独立更新。</p>
+    </div>
+    <div class="bg-indigo-500/5 border border-indigo-500/20 rounded-xl p-5">
+      <p class="font-bold text-indigo-800 text-sm mb-2">visual-patterns.md</p>
+      <p class="text-xs text-ads-muted leading-relaxed">コンテンツの種類とHTMLパターンの対応。再利用前提で分離。</p>
+    </div>
+    <div class="bg-violet-500/5 border border-violet-500/20 rounded-xl p-5">
+      <p class="font-bold text-violet-800 text-sm mb-2">exemplar.md</p>
+      <p class="text-xs text-ads-muted leading-relaxed">実例と成功理由。品質基準は見本が一番伝わる。</p>
+    </div>
+  </div>
+</section>
+
+
+<!-- ============================================================ -->
+<!--  SECTION 1: 品質基準をペルソナで具体化した                       -->
+<!-- ============================================================ -->
+<section class="mb-16 md:mb-20">
+  <div class="flex items-center gap-3 mb-8">
+    <div class="flex items-center justify-center w-10 h-10 rounded-lg bg-amber-500/10 flex-shrink-0">
+      <i data-lucide="user" class="w-5 h-5 text-amber-600"></i>
+    </div>
+    <h2 class="text-xl md:text-2xl font-bold text-slate-900">工夫1 — 品質基準をペルソナで具体化した</h2>
+  </div>
+
+  <p class="mb-6 leading-relaxed">
+    職場には海外から来た人がいる。日本語が母語でない人も現場の手順を確認する。「わかりやすい」という基準は人によって違いすぎるため、品質基準をひとつの具体的な文に絞った。
+  </p>
+
+  <div class="bg-ads-surface border border-ads-border rounded-2xl p-8 mb-8 text-center">
+    <div class="text-xs text-ads-dim font-medium tracking-widest uppercase mb-4">品質基準として定義した一文</div>
+    <p class="text-xl md:text-2xl font-black text-slate-900 leading-relaxed">
+      「現場に来て<span class="text-amber-600">2週間の新人</span>が読んで、<br class="hidden md:block">次の行動に<span class="text-amber-600">迷わない</span>」
+    </p>
+    <p class="text-xs text-ads-muted mt-4">日本語が母語でない人でも、この基準をクリアした図解なら動ける</p>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+    <div class="bg-emerald-500/5 border border-emerald-500/20 rounded-xl p-5 text-center">
+      <i data-lucide="check" class="w-6 h-6 text-emerald-600 mx-auto mb-3"></i>
+      <p class="font-bold text-emerald-700 text-sm mb-2">具体的なペルソナ</p>
+      <p class="text-xs text-ads-muted leading-relaxed">「わかりやすい」は人によって違うが、「2週間の新人」なら判断できる</p>
+    </div>
+    <div class="bg-emerald-500/5 border border-emerald-500/20 rounded-xl p-5 text-center">
+      <i data-lucide="check" class="w-6 h-6 text-emerald-600 mx-auto mb-3"></i>
+      <p class="font-bold text-emerald-700 text-sm mb-2">行動で測れる</p>
+      <p class="text-xs text-ads-muted leading-relaxed">「迷わない」は読んだあとに行動できるかどうかで測れる。感覚ではなく確認できる</p>
+    </div>
+    <div class="bg-emerald-500/5 border border-emerald-500/20 rounded-xl p-5 text-center">
+      <i data-lucide="globe" class="w-6 h-6 text-emerald-600 mx-auto mb-3"></i>
+      <p class="font-bold text-emerald-700 text-sm mb-2">多国籍の職場でも使える</p>
+      <p class="text-xs text-ads-muted leading-relaxed">シンプルにすることが目的ではなく、見落としをなくすことが目的。シンプルはその手段</p>
+    </div>
+  </div>
+</section>
+
+
+<!-- ============================================================ -->
+<!--  SECTION 2: exemplarに「なぜ良いか」も書いた                    -->
+<!-- ============================================================ -->
+<section class="mb-16 md:mb-20">
+  <div class="flex items-center gap-3 mb-8">
+    <div class="flex items-center justify-center w-10 h-10 rounded-lg bg-emerald-500/10 flex-shrink-0">
+      <i data-lucide="file-check" class="w-5 h-5 text-emerald-600"></i>
+    </div>
+    <h2 class="text-xl md:text-2xl font-bold text-slate-900">工夫2 — 模範解答に「なぜ良いか」の理由も書いた</h2>
+  </div>
+
+  <p class="mb-8 leading-relaxed">
+    完成した図解のHTMLを模範解答として保存するだけでなく、<strong class="text-slate-900">なぜそれが良いのかの理由を言語化して同じファイルに書いた</strong>。次に同じスキルを使うとき、品質の再現性が上がる。
+  </p>
+
+  <div class="bg-ads-surface border border-ads-border rounded-xl p-6 md:p-8 mb-8">
+    <h3 class="text-sm font-bold text-slate-900 mb-5">exemplar.md の構成</h3>
+    <div class="space-y-3">
+      <div class="flex items-start gap-3">
+        <div class="w-6 h-6 rounded-full bg-blue-500 text-white text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5">1</div>
+        <div>
+          <p class="font-bold text-slate-900 text-sm">公開URLを記録</p>
+          <p class="text-sm text-ads-muted">実際にブラウザで見られる状態で保存。スクリーンショットより確実</p>
+        </div>
+      </div>
+      <div class="flex items-start gap-3">
+        <div class="w-6 h-6 rounded-full bg-purple-500 text-white text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5">2</div>
+        <div>
+          <p class="font-bold text-slate-900 text-sm">成功理由を箇条書きで言語化</p>
+          <p class="text-sm text-ads-muted">「ヒーローで全体が一目でわかる」「3段階確認が具体的」など、何がよかったかを5点書いた</p>
+        </div>
+      </div>
+      <div class="flex items-start gap-3">
+        <div class="w-6 h-6 rounded-full bg-red-500 text-white text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5">3</div>
+        <div>
+          <p class="font-bold text-slate-900 text-sm">失敗パターンをNG/OK対比で記録</p>
+          <p class="text-sm text-ads-muted">「こう書くとダメ → こう書くと良い」の対比形式で、陥りやすいミスを具体的に示した</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NG/OK 対比 -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+    <div class="bg-red-500/5 border border-red-500/20 rounded-xl p-5">
+      <div class="inline-flex items-center gap-1.5 bg-red-500/10 text-red-600 px-3 py-1 rounded-full text-xs font-bold mb-4">
+        <i data-lucide="x-circle" class="w-3.5 h-3.5"></i>
+        NG — 失敗パターン
+      </div>
+      <p class="text-sm text-slate-700 mb-3 font-bold">「周辺を確認してから事務所へ」</p>
+      <p class="text-xs text-ads-muted">「周辺」がどこまでかが人によって違う。時間が無限にかかる可能性がある</p>
+    </div>
+    <div class="bg-emerald-500/5 border border-emerald-500/20 rounded-xl p-5">
+      <div class="inline-flex items-center gap-1.5 bg-emerald-500/10 text-emerald-600 px-3 py-1 rounded-full text-xs font-bold mb-4">
+        <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+        OK — 改善後
+      </div>
+      <p class="text-sm text-slate-700 mb-3 font-bold">「3箇所を確認したら即事務所へ」</p>
+      <p class="text-xs text-ads-muted">① 同日入荷品に紛れていないか → ② 自動ラック（約3分）→ ③ 現場に出し済み、で終わりが明確</p>
+    </div>
+  </div>
+</section>
+
+
+<!-- ============================================================ -->
+<!--  SECTION 3: 制約を明文化した                                  -->
+<!-- ============================================================ -->
+<section class="mb-16 md:mb-20">
+  <div class="flex items-center gap-3 mb-8">
+    <div class="flex items-center justify-center w-10 h-10 rounded-lg bg-red-500/10 flex-shrink-0">
+      <i data-lucide="shield-off" class="w-5 h-5 text-red-600"></i>
+    </div>
+    <h2 class="text-xl md:text-2xl font-bold text-slate-900">工夫3 — 禁止事項をリストで明文化した</h2>
+  </div>
+
+  <p class="mb-8 leading-relaxed">
+    「こう作るべき」というポジティブな指示だけでは不十分だった。AIはデフォルトで「よかれと思って」絵文字を入れたり、CSSを追加したりする。<strong class="text-slate-900">毎回指示するより、スキルに書いておく方が安定する。</strong>
+  </p>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-8">
+    <div class="flex items-start gap-3 bg-red-500/5 border border-red-500/20 rounded-xl p-4">
+      <i data-lucide="x" class="w-4 h-4 text-red-600 mt-0.5 flex-shrink-0"></i>
+      <div>
+        <p class="font-bold text-red-700 text-sm mb-1">絵文字禁止</p>
+        <p class="text-xs text-ads-muted">OS間で表示が変わる。代わりに Lucide Icons を使う</p>
+      </div>
+    </div>
+    <div class="flex items-start gap-3 bg-red-500/5 border border-red-500/20 rounded-xl p-4">
+      <i data-lucide="x" class="w-4 h-4 text-red-600 mt-0.5 flex-shrink-0"></i>
+      <div>
+        <p class="font-bold text-red-700 text-sm mb-1">&lt;style&gt; タグ追加禁止</p>
+        <p class="text-xs text-ads-muted">スタイリングは Tailwind CSS クラスのみ。テンプレートとの競合を防ぐ</p>
+      </div>
+    </div>
+    <div class="flex items-start gap-3 bg-red-500/5 border border-red-500/20 rounded-xl p-4">
+      <i data-lucide="x" class="w-4 h-4 text-red-600 mt-0.5 flex-shrink-0"></i>
+      <div>
+        <p class="font-bold text-red-700 text-sm mb-1">&lt;script&gt; 追加禁止</p>
+        <p class="text-xs text-ads-muted">テンプレートのもの以外の JS は禁止。静的 HTML だけで完結させる</p>
+      </div>
+    </div>
+    <div class="flex items-start gap-3 bg-red-500/5 border border-red-500/20 rounded-xl p-4">
+      <i data-lucide="x" class="w-4 h-4 text-red-600 mt-0.5 flex-shrink-0"></i>
+      <div>
+        <p class="font-bold text-red-700 text-sm mb-1">インタラクション禁止</p>
+        <p class="text-xs text-ads-muted">トグル・アニメーション・クリックで開閉する要素は一切入れない</p>
+      </div>
+    </div>
+    <div class="flex items-start gap-3 bg-red-500/5 border border-red-500/20 rounded-xl p-4 md:col-span-2">
+      <i data-lucide="x" class="w-4 h-4 text-red-600 mt-0.5 flex-shrink-0"></i>
+      <div>
+        <p class="font-bold text-red-700 text-sm mb-1">読者レベルのラベリング禁止</p>
+        <p class="text-xs text-ads-muted">「初心者向け」「未経験者でもわかる」という表現は使わない。基準は内側に持ち、図解の明快さで体現する</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-amber-500/5 border border-amber-500/20 rounded-xl p-5">
+    <div class="flex items-start gap-3">
+      <div class="flex items-center justify-center w-8 h-8 rounded-lg bg-amber-500/10 flex-shrink-0 mt-0.5">
+        <i data-lucide="info" class="w-4 h-4 text-amber-600"></i>
+      </div>
+      <div>
+        <p class="font-bold text-amber-700 mb-1">「守ること」はポジティブ指示より先に効く</p>
+        <p class="text-ads-muted leading-relaxed text-sm">
+          AIに「良い図解を作ってください」と言うと、AIは自分の判断で絵文字を入れたりする。禁止リストはその判断を事前に上書きする。指示を毎回繰り返すコストが消える。
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ============================================================ -->
+<!--  SECTION 4: Before/Afterを時間で数値化した                    -->
+<!-- ============================================================ -->
+<section class="mb-16 md:mb-20">
+  <div class="flex items-center gap-3 mb-8">
+    <div class="flex items-center justify-center w-10 h-10 rounded-lg bg-cyan-500/10 flex-shrink-0">
+      <i data-lucide="timer" class="w-5 h-5 text-cyan-600"></i>
+    </div>
+    <h2 class="text-xl md:text-2xl font-bold text-slate-900">工夫4 — Before/Afterで改善の価値を時間で示した</h2>
+  </div>
+
+  <p class="mb-8 leading-relaxed">
+    「手順通りにやると良い」という主張だけでは読む動機が生まれない。Before/Afterに<strong class="text-slate-900">具体的な時間の数字を入れる</strong>ことで、手順を守る価値が直感的に伝わる。
+  </p>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+    <div class="bg-red-500/5 border border-red-500/20 rounded-xl p-6">
+      <div class="inline-flex items-center gap-1.5 bg-red-500/10 text-red-600 px-3 py-1 rounded-full text-xs font-bold mb-5">
+        <i data-lucide="x-circle" class="w-3.5 h-3.5"></i>
+        BEFORE — 手あたり次第に探す
+      </div>
+      <div class="space-y-3">
+        <div class="flex items-start gap-2.5">
+          <div class="w-14 text-[11px] text-red-400 font-medium flex-shrink-0">0分〜</div>
+          <div class="text-sm text-slate-700">登録場所を見に行く</div>
+        </div>
+        <div class="flex items-start gap-2.5">
+          <div class="w-14 text-[11px] text-red-400 font-medium flex-shrink-0">10分〜</div>
+          <div class="text-sm text-slate-700">倉庫内を歩いて探す</div>
+        </div>
+        <div class="flex items-start gap-2.5">
+          <div class="w-14 text-[11px] text-red-400 font-medium flex-shrink-0">60分〜</div>
+          <div class="text-sm text-slate-700">見つからず途方に暮れる</div>
+        </div>
+        <div class="flex items-start gap-2.5">
+          <div class="w-14 text-[11px] text-red-400 font-medium flex-shrink-0">120分後</div>
+          <div class="text-sm text-slate-700 font-bold text-red-700">ようやく事務所に相談</div>
+        </div>
+      </div>
+      <div class="mt-5 pt-4 border-t border-red-500/10">
+        <div class="text-3xl font-black text-red-600">2時間</div>
+        <div class="text-xs text-red-600/70 mt-0.5">のムダ</div>
+      </div>
+    </div>
+
+    <div class="bg-emerald-500/5 border border-emerald-500/20 rounded-xl p-6">
+      <div class="inline-flex items-center gap-1.5 bg-emerald-500/10 text-emerald-600 px-3 py-1 rounded-full text-xs font-bold mb-5">
+        <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+        AFTER — 3段階確認で動く
+      </div>
+      <div class="space-y-3">
+        <div class="flex items-start gap-2.5">
+          <div class="w-14 text-[11px] text-emerald-500 font-medium flex-shrink-0">0分〜</div>
+          <div class="text-sm text-slate-700">登録場所を確認（WINCS）</div>
+        </div>
+        <div class="flex items-start gap-2.5">
+          <div class="w-14 text-[11px] text-emerald-500 font-medium flex-shrink-0">5分〜</div>
+          <div class="text-sm text-slate-700">同日入荷品に紛れていないか確認</div>
+        </div>
+        <div class="flex items-start gap-2.5">
+          <div class="w-14 text-[11px] text-emerald-500 font-medium flex-shrink-0">10分〜</div>
+          <div class="text-sm text-slate-700">自動ラック・現場出し済みを確認</div>
+        </div>
+        <div class="flex items-start gap-2.5">
+          <div class="w-14 text-[11px] text-emerald-500 font-medium flex-shrink-0">20分後</div>
+          <div class="text-sm text-slate-700 font-bold text-emerald-700">事務所に5点セットで報告</div>
+        </div>
+      </div>
+      <div class="mt-5 pt-4 border-t border-emerald-500/10">
+        <div class="text-3xl font-black text-emerald-600">20分以内</div>
+        <div class="text-xs text-emerald-600/70 mt-0.5">で解決へ</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-cyan-500/5 border border-cyan-500/20 rounded-xl p-5">
+    <div class="flex items-start gap-3">
+      <div class="flex items-center justify-center w-8 h-8 rounded-lg bg-cyan-500/10 flex-shrink-0 mt-0.5">
+        <i data-lucide="lightbulb" class="w-4 h-4 text-cyan-700"></i>
+      </div>
+      <div>
+        <p class="font-bold text-cyan-700 mb-1">数字があることで「読む動機」が生まれる</p>
+        <p class="text-ads-muted leading-relaxed text-sm">
+          「2時間 → 20分」という数字の差は、図解を読んでいない人に「これを読む価値がある」と思わせる。抽象的な「改善される」より、時間の差の方が圧倒的に伝わる。
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ============================================================ -->
+<!--  SECTION 5: 専門用語を使わず作業の流れを具体化した               -->
+<!-- ============================================================ -->
+<section class="mb-16 md:mb-20">
+  <div class="flex items-center gap-3 mb-8">
+    <div class="flex items-center justify-center w-10 h-10 rounded-lg bg-violet-500/10 flex-shrink-0">
+      <i data-lucide="type" class="w-5 h-5 text-violet-600"></i>
+    </div>
+    <h2 class="text-xl md:text-2xl font-bold text-slate-900">工夫5 — 専門用語を使わず、作業の流れを操作レベルに分解した</h2>
+  </div>
+
+  <p class="mb-8 leading-relaxed">
+    倉庫の仕事には独自の用語が多い。職場には海外から来た人もいるため、そのまま書くと読めない図解になる。かといって用語を消してしまうと、現場の人が「自分の話ではない」と感じてしまう。
+  </p>
+
+  <div class="bg-ads-surface border border-ads-border rounded-xl p-6 md:p-8 mb-8">
+    <h3 class="text-sm font-bold text-slate-900 text-center mb-6">「用語（説明）」の形で残しながら操作レベルに砕く</h3>
+
+    <!-- 変換の流れ -->
+    <div class="space-y-6">
+      <div>
+        <div class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-3">用語の変換</div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="bg-red-500/5 border border-red-500/15 rounded-lg p-4">
+            <div class="text-[10px] font-bold text-red-500 mb-2">BEFORE</div>
+            <p class="text-sm text-slate-700">「WINCSで確認する」</p>
+          </div>
+          <div class="bg-emerald-500/5 border border-emerald-500/15 rounded-lg p-4">
+            <div class="text-[10px] font-bold text-emerald-600 mb-2">AFTER</div>
+            <p class="text-sm text-slate-700">「WINCS<span class="text-emerald-700 font-medium">（部品の場所を管理するシステム）</span>で登録場所を検索する」</p>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-3">動詞の分解</div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="bg-red-500/5 border border-red-500/15 rounded-lg p-4">
+            <div class="text-[10px] font-bold text-red-500 mb-2">BEFORE</div>
+            <p class="text-sm text-slate-700">「周辺を確認する」</p>
+            <p class="text-xs text-ads-muted mt-1">何をどこまで確認するかが不明</p>
+          </div>
+          <div class="bg-emerald-500/5 border border-emerald-500/15 rounded-lg p-4">
+            <div class="text-[10px] font-bold text-emerald-600 mb-2">AFTER</div>
+            <div class="space-y-1.5 text-sm text-slate-700">
+              <div class="flex items-start gap-2">
+                <span class="text-emerald-600 font-bold flex-shrink-0">①</span>
+                <span>同日入荷品に紛れていないか確認（WINCSを見ながら）</span>
+              </div>
+              <div class="flex items-start gap-2">
+                <span class="text-emerald-600 font-bold flex-shrink-0">②</span>
+                <span>自動ラック（棚が自動で動くシステム）を確認（約3分かかる）</span>
+              </div>
+              <div class="flex items-start gap-2">
+                <span class="text-emerald-600 font-bold flex-shrink-0">③</span>
+                <span>現場にすでに出されていないか確認</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-violet-500/5 border border-violet-500/20 rounded-xl p-5">
+    <div class="flex items-start gap-3">
+      <div class="flex items-center justify-center w-8 h-8 rounded-lg bg-violet-500/10 flex-shrink-0 mt-0.5">
+        <i data-lucide="lightbulb" class="w-4 h-4 text-violet-700"></i>
+      </div>
+      <div>
+        <p class="font-bold text-violet-700 mb-1">現場を知っている人にも・知らない人にも読める</p>
+        <p class="text-ads-muted leading-relaxed text-sm">
+          用語は消さず「括弧書きの説明」として残す。これにより現場の人には用語が見え、初めて読む人には説明が見える。「確認する」を3つの操作に分解することで「いつ終わるか」も明確になる。
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ============================================================ -->
+<!--  SUMMARY                                                     -->
+<!-- ============================================================ -->
+<section>
+  <div class="flex items-center gap-3 mb-8">
+    <div class="flex items-center justify-center w-10 h-10 rounded-lg bg-ads-accent/10 flex-shrink-0">
+      <i data-lucide="check-circle" class="w-5 h-5 text-ads-accent-light"></i>
+    </div>
+    <h2 class="text-xl md:text-2xl font-bold text-slate-900">まとめ — 次のスキルを作るときのチェックリスト</h2>
+  </div>
+
+  <div class="space-y-3 mb-10">
+    <div class="bg-ads-surface border border-ads-border rounded-xl p-5 border-l-4 border-l-blue-500">
+      <div class="flex items-start gap-4">
+        <div class="text-xl font-black text-blue-500 leading-none flex-shrink-0 mt-0.5">01</div>
+        <div>
+          <h3 class="font-bold text-slate-900 mb-1 text-sm">既存の汎用スキルをベースに継承できないか確認した</h3>
+          <p class="text-xs text-ads-muted">ゼロから作らず、テンプレとデプロイは流用しドメイン差分だけ上書きする</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-ads-surface border border-ads-border rounded-xl p-5 border-l-4 border-l-indigo-500">
+      <div class="flex items-start gap-4">
+        <div class="text-xl font-black text-indigo-500 leading-none flex-shrink-0 mt-0.5">02</div>
+        <div>
+          <h3 class="font-bold text-slate-900 mb-1 text-sm">知識を役割別に分割した（本体は「何をするか」だけ）</h3>
+          <p class="text-xs text-ads-muted">glossary / visual-patterns / exemplar に分け、長大な SKILL.md を避けた</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-ads-surface border border-ads-border rounded-xl p-5 border-l-4 border-l-amber-500">
+      <div class="flex items-start gap-4">
+        <div class="text-xl font-black text-amber-500 leading-none flex-shrink-0 mt-0.5">03</div>
+        <div>
+          <h3 class="font-bold text-slate-900 mb-1 text-sm">品質基準を具体的なペルソナで定義した</h3>
+          <p class="text-xs text-ads-muted">「わかりやすい」を使わず、「〇〇な人が読んで〇〇できる」という一文にする</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-ads-surface border border-ads-border rounded-xl p-5 border-l-4 border-l-emerald-500">
+      <div class="flex items-start gap-4">
+        <div class="text-xl font-black text-emerald-500 leading-none flex-shrink-0 mt-0.5">04</div>
+        <div>
+          <h3 class="font-bold text-slate-900 mb-1 text-sm">模範解答に「なぜ良いか」の理由を書いた</h3>
+          <p class="text-xs text-ads-muted">正解サンプルだけでなく、成功理由とNG/OK対比も記録する</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-ads-surface border border-ads-border rounded-xl p-5 border-l-4 border-l-red-500">
+      <div class="flex items-start gap-4">
+        <div class="text-xl font-black text-red-500 leading-none flex-shrink-0 mt-0.5">05</div>
+        <div>
+          <h3 class="font-bold text-slate-900 mb-1 text-sm">「やってはいけないこと」を制約として明文化した</h3>
+          <p class="text-xs text-ads-muted">毎回指示するコストをなくす。禁止リストはポジティブ指示より先に効く</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-ads-surface border border-ads-border rounded-xl p-5 border-l-4 border-l-cyan-500">
+      <div class="flex items-start gap-4">
+        <div class="text-xl font-black text-cyan-500 leading-none flex-shrink-0 mt-0.5">06</div>
+        <div>
+          <h3 class="font-bold text-slate-900 mb-1 text-sm">改善の価値を数値（時間・回数など）で表現した</h3>
+          <p class="text-xs text-ads-muted">Before/Afterに数字を入れることで「読む動機」が生まれる</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-ads-surface border border-ads-border rounded-xl p-5 border-l-4 border-l-violet-500">
+      <div class="flex items-start gap-4">
+        <div class="text-xl font-black text-violet-500 leading-none flex-shrink-0 mt-0.5">07</div>
+        <div>
+          <h3 class="font-bold text-slate-900 mb-1 text-sm">専門用語に括弧書き説明を添え、動作を操作レベルまで砕いた</h3>
+          <p class="text-xs text-ads-muted">「用語（説明）」の形で両立。「確認する」を番号付きの具体的な操作に砕く</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="text-center bg-gradient-to-b from-ads-accent/5 to-transparent border border-ads-accent/10 rounded-xl p-8 md:p-10">
+    <i data-lucide="layers" class="w-8 h-8 text-ads-accent mx-auto mb-4"></i>
+    <p class="text-lg font-bold text-slate-900 mb-3">スキルは「書き直せる」前提で作る。</p>
+    <p class="text-ads-muted max-w-lg mx-auto leading-relaxed">
+      最初から完璧なスキルは作れない。使うたびに気づいた工夫を glossary.md や exemplar.md に書き足していけば、スキルは使うほど精度が上がっていく。
+    </p>
+  </div>
+</section>
+
+<!-- CONTENT_END -->
+  </main>
+  <footer class="max-w-3xl mx-auto px-5 pb-10 pt-6 border-t border-ads-border/30">
+    <p class="text-xs text-ads-dim text-center">AI-Driven School の図解ツールで作成</p>
+  </footer>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>lucide.createIcons();</script>
+</body>
+</html>

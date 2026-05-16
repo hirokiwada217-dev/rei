@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+  <title>部品が見つからないときの判断フロー</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:      #ffffff;
+      --surface: #f8fafc;
+      --border:  #e2e8f0;
+      --blue:    #2563eb;
+      --blue-lt: #3b82f6;
+      --text:    #1e293b;
+      --muted:   #64748b;
+      --dim:     #94a3b8;
+      --red:     #ef4444;
+      --amber:   #f59e0b;
+      --green:   #10b981;
+    }
+
+    body {
+      font-family: 'Yu Gothic UI', 'Yu Gothic', 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Meiryo UI', 'Meiryo', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      border-top: 4px solid var(--blue);
+    }
+
+    /* ─── 印刷ボタン ─── */
+    .print-btn {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 8px 24px 0;
+      display: flex;
+      justify-content: flex-end;
+    }
+    .print-btn button {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 0.72rem;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .print-btn button:hover { color: var(--blue-lt); }
+
+    /* ─── ページ ─── */
+    .page {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 16px 16px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* ─── カード共通 ─── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 28px;
+      position: relative;
+      overflow: hidden;
+    }
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, var(--blue), rgba(59,130,246,0.3), transparent);
+    }
+
+    /* ─── ヒーロー ─── */
+    .hero {
+      /* heroはカードなし — ページの冒頭として空白を活かす */
+      padding: 28px 8px 8px;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      color: var(--blue-lt);
+      background: rgba(37,99,235,0.12);
+      border: 1px solid rgba(37,99,235,0.3);
+      border-radius: 99px;
+      padding: 5px 14px;
+      margin-bottom: 20px;
+      text-transform: uppercase;
+    }
+
+    .hero h1 {
+      font-size: clamp(1.8rem, 5vw, 2.6rem);
+      font-weight: 900;
+      color: var(--text);
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+      margin-bottom: 12px;
+    }
+
+    .hero-desc {
+      font-size: 0.9rem;
+      color: var(--muted);
+      line-height: 1.7;
+      margin-bottom: 28px;
+    }
+
+    /* 結論カード */
+    .conclusion-card {
+      background: linear-gradient(135deg, rgba(37,99,235,0.12), rgba(59,130,246,0.06));
+      border: 1px solid rgba(37,99,235,0.35);
+      border-left: 4px solid var(--blue);
+      border-radius: 0 16px 16px 0;
+      padding: 20px 24px;
+      margin-bottom: 28px;
+    }
+    .conclusion-card .label {
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      color: var(--blue-lt);
+      margin-bottom: 8px;
+      text-transform: uppercase;
+    }
+    .conclusion-card .body {
+      font-size: 1.1rem;
+      font-weight: 900;
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .conclusion-card .body span { color: var(--blue-lt); }
+
+    /* 数字カード3つ */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+    .kpi-card {
+      background: rgba(30,41,59,0.04);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 12px;
+      text-align: center;
+    }
+    .kpi-num {
+      font-size: 1.7rem;
+      font-weight: 900;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+    .kpi-card:nth-child(1) .kpi-num { color: var(--red); }
+    .kpi-card:nth-child(2) .kpi-num { color: var(--amber); }
+    .kpi-card:nth-child(3) .kpi-num { color: var(--blue-lt); }
+    .kpi-desc {
+      font-size: 0.65rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* 全体フロー概要 */
+    .overview {
+      background: rgba(30,41,59,0.03);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+    }
+    .overview-label {
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      color: var(--muted);
+      margin-bottom: 14px;
+      text-transform: uppercase;
+    }
+    .overview-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+    @media (min-width: 560px) {
+      .overview-steps { flex-direction: row; align-items: center; }
+    }
+    .ov-step {
+      flex: 1;
+      background: rgba(30,41,59,0.03);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 8px;
+      text-align: center;
+    }
+    .ov-step.danger { border-color: rgba(239,68,68,0.25); background: rgba(239,68,68,0.06); }
+    .ov-step.warn   { border-color: rgba(245,158,11,0.25); background: rgba(245,158,11,0.06); }
+    .ov-step.good   { border-color: rgba(16,185,129,0.25); background: rgba(16,185,129,0.06); }
+    .ov-step-icon {
+      font-size: 1.1rem;
+      margin-bottom: 5px;
+    }
+    .ov-step-text {
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.4;
+    }
+    .ov-step.danger .ov-step-text { color: #dc2626; }
+    .ov-step.warn   .ov-step-text { color: #d97706; }
+    .ov-step.good   .ov-step-text { color: #059669; }
+    .ov-arrow {
+      color: var(--muted);
+      font-size: 0.75rem;
+      padding: 4px 4px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+    .overview-note {
+      font-size: 0.62rem;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 12px;
+      letter-spacing: 0.05em;
+    }
+
+    /* ─── セクション共通 ─── */
+    .section { margin-bottom: 0; }
+
+    .sec-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .sec-num {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--blue), #3b82f6);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.72rem; font-weight: 900;
+      color: #fff; flex-shrink: 0;
+      box-shadow: 0 0 16px rgba(37,99,235,0.4);
+    }
+    .sec-title {
+      font-size: 1rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: var(--text);
+    }
+    .sec-line {
+      flex: 1; height: 1px;
+      background: linear-gradient(90deg, rgba(37,99,235,0.4), transparent);
+    }
+
+    /* ─── 判断フロー ─── */
+    .flow-stack { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+
+    .flow-arrow-down {
+      text-align: center;
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1;
+      padding: 4px 0;
+    }
+
+    /* 開始ボックス */
+    .flow-start {
+      background: linear-gradient(135deg, rgba(37,99,235,0.15), rgba(37,99,235,0.06));
+      border: 1px solid rgba(37,99,235,0.35);
+      border-radius: 14px;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: var(--blue-lt);
+    }
+
+    /* ステップボックス */
+    .flow-step {
+      background: rgba(30,41,59,0.04);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 18px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .flow-step-icon {
+      width: 34px; height: 34px;
+      border-radius: 10px;
+      background: rgba(37,99,235,0.12);
+      border: 1px solid rgba(37,99,235,0.2);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      font-size: 0.9rem;
+    }
+    .flow-step-body { flex: 1; }
+    .flow-step-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 3px;
+    }
+    .flow-step-sub {
+      font-size: 0.7rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* 分岐ボックス */
+    .flow-branch {
+      background: rgba(30,41,59,0.04);
+      border: 1px solid rgba(30,41,59,0.15);
+      border-radius: 14px;
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: #94a3b8;
+    }
+
+    /* YES/NO 分岐 */
+    .flow-yesno {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .flow-yn-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .yn-badge {
+      font-size: 0.65rem;
+      font-weight: 900;
+      border-radius: 99px;
+      padding: 3px 12px;
+    }
+    .yn-badge.yes { color: #059669; background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.25); }
+    .yn-badge.no  { color: #dc2626; background: rgba(239,68,68,0.12);  border: 1px solid rgba(239,68,68,0.25); }
+
+    .flow-result {
+      width: 100%;
+      border-radius: 14px;
+      padding: 14px 12px;
+      text-align: center;
+    }
+    .flow-result.yes {
+      background: rgba(16,185,129,0.06);
+      border: 1px solid rgba(16,185,129,0.2);
+    }
+    .flow-result.no {
+      background: rgba(239,68,68,0.06);
+      border: 1px solid rgba(239,68,68,0.2);
+    }
+    .flow-result-icon { font-size: 1.2rem; margin-bottom: 6px; }
+    .flow-result-text {
+      font-size: 0.75rem;
+      font-weight: 700;
+      line-height: 1.4;
+    }
+    .flow-result.yes .flow-result-text { color: #059669; }
+    .flow-result.no  .flow-result-text { color: #dc2626; }
+    .flow-result-sub {
+      font-size: 0.62rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* 3段階確認ブロック */
+    .flow-2step {
+      background: rgba(245,158,11,0.05);
+      border: 1px solid rgba(245,158,11,0.25);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .flow-2step-head {
+      font-size: 0.7rem;
+      font-weight: 900;
+      color: #d97706;
+      letter-spacing: 0.1em;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .flow-2step-items { display: flex; flex-direction: column; gap: 8px; }
+    .flow-2step-item {
+      background: rgba(30,41,59,0.03);
+      border: 1px solid rgba(245,158,11,0.15);
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .step-badge {
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      background: rgba(245,158,11,0.25);
+      color: #d97706;
+      font-size: 0.7rem;
+      font-weight: 900;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .flow-2step-item-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 2px;
+    }
+    .flow-2step-item-sub {
+      font-size: 0.68rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .flow-2step-item-sub strong { color: #d97706; }
+
+    /* サイズ分岐 */
+    .flow-size-split {
+      display: flex;
+      align-items: stretch;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .flow-size-item {
+      flex: 1;
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .flow-size-item.large {
+      background: rgba(37,99,235,0.06);
+      border: 1px solid rgba(37,99,235,0.2);
+    }
+    .flow-size-item.small {
+      background: rgba(245,158,11,0.07);
+      border: 1px solid rgba(245,158,11,0.3);
+    }
+    .flow-size-label {
+      font-size: 0.68rem;
+      font-weight: 900;
+      margin-bottom: 4px;
+    }
+    .flow-size-item.large .flow-size-label { color: var(--blue-lt); }
+    .flow-size-item.small .flow-size-label { color: #d97706; }
+    .flow-size-desc {
+      font-size: 0.65rem;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+    .flow-size-desc strong { color: #d97706; }
+    .flow-size-arrow {
+      color: var(--dim);
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    /* ゴールボックス */
+    .flow-goal {
+      background: linear-gradient(135deg, rgba(16,185,129,0.1), rgba(16,185,129,0.04));
+      border: 1px solid rgba(16,185,129,0.3);
+      border-radius: 14px;
+      padding: 18px 20px;
+      text-align: center;
+    }
+    .flow-goal-icon { font-size: 1.5rem; margin-bottom: 8px; }
+    .flow-goal-title {
+      font-size: 1rem;
+      font-weight: 900;
+      color: #059669;
+      margin-bottom: 4px;
+    }
+    .flow-goal-sub { font-size: 0.7rem; color: var(--muted); }
+
+    /* メモボックス */
+    .info-box {
+      background: rgba(147,197,253,0.06);
+      border: 1px solid rgba(147,197,253,0.15);
+      border-radius: 12px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .info-box-icon { font-size: 0.8rem; flex-shrink: 0; margin-top: 1px; }
+    .info-box-text { font-size: 0.75rem; color: var(--muted); line-height: 1.65; }
+    .info-box-text strong { color: var(--text); }
+
+    /* ─── Before / After ─── */
+    .ba-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 500px) { .ba-grid { grid-template-columns: 1fr; } }
+
+    .ba-card {
+      border-radius: 18px;
+      padding: 20px;
+    }
+    .ba-card.before {
+      background: rgba(239,68,68,0.05);
+      border: 1px solid rgba(239,68,68,0.2);
+    }
+    .ba-card.after {
+      background: rgba(16,185,129,0.05);
+      border: 1px solid rgba(16,185,129,0.2);
+    }
+    .ba-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.62rem;
+      font-weight: 900;
+      border-radius: 99px;
+      padding: 3px 10px;
+      margin-bottom: 16px;
+      letter-spacing: 0.1em;
+    }
+    .ba-card.before .ba-label { color: #dc2626; background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.2); }
+    .ba-card.after  .ba-label { color: #059669; background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.2); }
+
+    .ba-timeline { display: flex; flex-direction: column; gap: 10px; }
+    .ba-row { display: flex; align-items: flex-start; gap: 10px; }
+    .ba-time {
+      font-size: 0.65rem;
+      font-weight: 700;
+      width: 52px;
+      flex-shrink: 0;
+      padding-top: 1px;
+    }
+    .ba-card.before .ba-time { color: rgba(239,68,68,0.6); }
+    .ba-card.after  .ba-time { color: rgba(16,185,129,0.7); }
+    .ba-card.after .ba-row.highlight .ba-time { color: #059669; font-weight: 900; }
+    .ba-text { font-size: 0.78rem; color: #475569; line-height: 1.5; }
+    .ba-card.after .ba-row.highlight .ba-text { color: var(--text); font-weight: 700; }
+
+    .ba-footer {
+      border-top: 1px solid var(--border);
+      margin-top: 14px;
+      padding-top: 10px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .ba-card.before .ba-footer { color: rgba(239,68,68,0.7); }
+    .ba-card.after  .ba-footer { color: rgba(16,185,129,0.7); }
+
+    /* ─── 事務所に伝える5点 ─── */
+    .report-list { display: flex; flex-direction: column; gap: 10px; }
+    .report-item {
+      background: rgba(30,41,59,0.04);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px;
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+    }
+    .report-item.highlight {
+      background: rgba(245,158,11,0.05);
+      border-color: rgba(245,158,11,0.25);
+    }
+    .report-num {
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      background: rgba(37,99,235,0.12);
+      border: 1px solid rgba(37,99,235,0.2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.8rem; font-weight: 900;
+      color: var(--blue-lt);
+      flex-shrink: 0;
+    }
+    .report-item.highlight .report-num {
+      background: rgba(245,158,11,0.12);
+      border-color: rgba(245,158,11,0.25);
+      color: #d97706;
+    }
+    .report-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .report-badge {
+      font-size: 0.58rem;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      color: #d97706;
+      background: rgba(245,158,11,0.12);
+      border: 1px solid rgba(245,158,11,0.25);
+      border-radius: 99px;
+      padding: 2px 8px;
+    }
+    .report-desc { font-size: 0.75rem; color: var(--muted); line-height: 1.6; }
+
+    /* ─── まとめ ─── */
+    .summary-list { display: flex; flex-direction: column; gap: 10px; }
+    .summary-item {
+      border-radius: 18px;
+      padding: 20px;
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+    .summary-item::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; height: 3px;
+    }
+    .summary-item:nth-child(1) {
+      background: rgba(37,99,235,0.08);
+      border: 1px solid rgba(37,99,235,0.25);
+    }
+    .summary-item:nth-child(1)::before { background: linear-gradient(90deg, var(--blue), #3b82f6); }
+    .summary-item:nth-child(2) {
+      background: rgba(245,158,11,0.07);
+      border: 1px solid rgba(245,158,11,0.25);
+    }
+    .summary-item:nth-child(2)::before { background: linear-gradient(90deg, var(--amber), #f97316); }
+    .summary-item:nth-child(3) {
+      background: rgba(16,185,129,0.07);
+      border: 1px solid rgba(16,185,129,0.25);
+    }
+    .summary-item:nth-child(3)::before { background: linear-gradient(90deg, var(--green), #34d399); }
+
+    .summary-num {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.75rem; font-weight: 900;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .summary-item:nth-child(1) .summary-num { background: linear-gradient(135deg, var(--blue), #3b82f6); box-shadow: 0 0 14px rgba(37,99,235,0.4); }
+    .summary-item:nth-child(2) .summary-num { background: linear-gradient(135deg, var(--amber), #f97316);  box-shadow: 0 0 14px rgba(245,158,11,0.3); }
+    .summary-item:nth-child(3) .summary-num { background: linear-gradient(135deg, var(--green), #34d399);  box-shadow: 0 0 14px rgba(16,185,129,0.3); }
+
+    .summary-title {
+      font-size: 1rem;
+      font-weight: 900;
+      color: var(--text);
+      margin-bottom: 5px;
+      line-height: 1.3;
+    }
+    .summary-desc {
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+    .summary-item:nth-child(2) .summary-desc strong { color: #d97706; }
+    .summary-item:nth-child(3) .summary-desc strong { color: #059669; }
+
+    /* ─── フッター ─── */
+    footer {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 24px 24px 32px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      font-size: 0.7rem;
+      color: #94a3b8;
+      letter-spacing: 0.08em;
+    }
+
+    /* ─── AI バッジ ─── */
+    .hero-badges {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .hero-badge { margin-bottom: 0; }
+    .hero-badge.badge-ai {
+      color: #7c3aed;
+      background: rgba(124,58,237,0.1);
+      border-color: rgba(124,58,237,0.25);
+    }
+
+    /* ─── 根本原因セクション ─── */
+    .cause-flow { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+    .cause-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    @media (min-width: 560px) {
+      .cause-row { flex-direction: row; align-items: center; }
+    }
+    .cause-label {
+      font-size: 0.62rem; font-weight: 900; letter-spacing: 0.1em;
+      border-radius: 99px; padding: 4px 12px; white-space: nowrap; width: fit-content;
+    }
+    .cause-label.ok  { color: #059669; background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.25); }
+    .cause-label.ng  { color: #dc2626; background: rgba(239,68,68,0.1);  border: 1px solid rgba(239,68,68,0.25); }
+    .cause-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; flex: 1; }
+    .cause-step {
+      font-size: 0.72rem; font-weight: 700;
+      padding: 5px 10px; border-radius: 8px; white-space: nowrap;
+    }
+    .cause-step.ok   { background: rgba(16,185,129,0.07); border: 1px solid rgba(16,185,129,0.2); color: #1e293b; }
+    .cause-step.ng   { background: rgba(239,68,68,0.07);  border: 1px solid rgba(239,68,68,0.2);  color: #1e293b; }
+    .cause-step.miss { background: rgba(239,68,68,0.15);  border: 2px solid rgba(239,68,68,0.5);  color: #dc2626; font-weight: 900; }
+    .cause-arrow-sm  { color: #94a3b8; font-size: 0.75rem; }
+
+    /* ─── 背景パーティクル ─── */
+    #canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.45;
+    }
+
+    .print-btn, .page, footer { position: relative; z-index: 1; }
+
+    @media print {
+      body { border-top: none; }
+      .print-btn { display: none; }
+      #canvas { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+
+<div class="print-btn">
+  <button onclick="window.print()">&#8595; PDF</button>
+</div>
+
+<div class="page">
+
+  <!-- ══════════════ HERO ══════════════ -->
+  <div class="hero">
+    <div class="hero-badges">
+      <div class="hero-badge">&#9632; 倉庫作業</div>
+      <div class="hero-badge badge-ai">&#10024; AIで作成</div>
+    </div>
+
+    <h1>部品が見つからないときの<br>判断フロー</h1>
+    <p class="hero-desc">このフローを読めば、「次に何をすればいいか」が一人で決められます。</p>
+
+    <div class="conclusion-card">
+      <div class="label">結論から言うと</div>
+      <div class="body">
+        登録場所にない = 倉庫にない。<br>
+        <span>3段階確認が終わったら、迷わず事務所へ。</span>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-num">2時間</div>
+        <div class="kpi-desc">フローなしで探し続けたときのロス</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-num">3段階</div>
+        <div class="kpi-desc">確認が終わったら即連絡するタイミング</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-num">5点</div>
+        <div class="kpi-desc">事務所に伝えると再発まで防げる</div>
+      </div>
+    </div>
+
+    <div class="overview">
+      <div class="overview-label">全体の流れ（5ステップ）</div>
+      <div class="overview-steps">
+        <div class="ov-step">
+          <div class="ov-step-icon">&#128269;</div>
+          <div class="ov-step-text">WINCSで<br>場所を確認</div>
+        </div>
+        <div class="ov-arrow">&#8250;</div>
+        <div class="ov-step">
+          <div class="ov-step-icon">&#128205;</div>
+          <div class="ov-step-text">登録場所へ<br>行く</div>
+        </div>
+        <div class="ov-arrow">&#8250;</div>
+        <div class="ov-step danger">
+          <div class="ov-step-icon">&#10060;</div>
+          <div class="ov-step-text">部品が<br>ない！</div>
+        </div>
+        <div class="ov-arrow">&#8250;</div>
+        <div class="ov-step warn">
+          <div class="ov-step-icon">&#128270;</div>
+          <div class="ov-step-text">3段階<br>確認</div>
+        </div>
+        <div class="ov-arrow">&#8250;</div>
+        <div class="ov-step good">
+          <div class="ov-step-icon">&#128222;</div>
+          <div class="ov-step-text">即、事務所<br>へ連絡</div>
+        </div>
+      </div>
+      <div class="overview-note">ここからひとつずつ解説していきます</div>
+    </div>
+  </div>
+
+
+  <!-- ══════════════ 背景：なぜ起きるか ══════════════ -->
+  <div class="section card">
+    <div class="sec-head">
+      <div class="sec-num" style="background:linear-gradient(135deg,#d97706,#f59e0b);">背景</div>
+      <div class="sec-title">なぜ起きるか — ヒューマンエラーの構造</div>
+      <div class="sec-line"></div>
+    </div>
+
+    <div class="cause-flow">
+      <div class="cause-row">
+        <span class="cause-label ok">&#10003; 正常時</span>
+        <div class="cause-steps">
+          <div class="cause-step ok">部品が入荷</div>
+          <span class="cause-arrow-sm">&#8250;</span>
+          <div class="cause-step ok">バーコードをスキャン</div>
+          <span class="cause-arrow-sm">&#8250;</span>
+          <div class="cause-step ok">WINCSに場所を登録</div>
+          <span class="cause-arrow-sm">&#8250;</span>
+          <div class="cause-step ok">棚に置く</div>
+          <span class="cause-arrow-sm">&#8250;</span>
+          <div class="cause-step ok">すぐ見つかる</div>
+        </div>
+      </div>
+      <div class="cause-row">
+        <span class="cause-label ng">&#10007; エラー1：スキャン忘れ</span>
+        <div class="cause-steps">
+          <div class="cause-step ok">部品が入荷</div>
+          <span class="cause-arrow-sm">&#8250;</span>
+          <div class="cause-step miss">スキャン忘れ &#10006;</div>
+          <span class="cause-arrow-sm">&#8250;</span>
+          <div class="cause-step ng">WINCSに未登録</div>
+          <span class="cause-arrow-sm">&#8250;</span>
+          <div class="cause-step ng">登録場所にない</div>
+          <span class="cause-arrow-sm">&#8250;</span>
+          <div class="cause-step ng">探し回る（〜2時間）</div>
+        </div>
+      </div>
+      <div class="cause-row">
+        <span class="cause-label ng">&#10007; エラー2：誤入庫</span>
+        <div class="cause-steps">
+          <div class="cause-step ok">部品が入荷</div>
+          <span class="cause-arrow-sm">&#8250;</span>
+          <div class="cause-step ok">スキャン済み</div>
+          <span class="cause-arrow-sm">&#8250;</span>
+          <div class="cause-step miss">別S番のカラーBOXに投入 &#10006;</div>
+          <span class="cause-arrow-sm">&#8250;</span>
+          <div class="cause-step ng">正しいBOXにない</div>
+          <span class="cause-arrow-sm">&#8250;</span>
+          <div class="cause-step ng">周辺BOXを順に探す</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-box">
+      <div class="info-box-icon">&#9432;</div>
+      <div class="info-box-text">
+        <strong>これはシステムではなく人が起こすミス</strong> —
+        部品ひとつひとつにバーコードがついており、そのバーコードに<strong>品名・図面・製番・注番・S番・個数</strong>などの部品情報がすべて入っています。入荷時にスキャンすることでWINCSに場所が登録される仕組みです。
+        スキャンを忘れると「部品はあるのに場所がわからない」状態になり、見つけるまでに最大2時間かかることがあります。
+        このフローは、そのムダを最小限に抑えるために<strong>AIを活用して作成した手順書</strong>です。
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ══════════════ 01 判断フロー ══════════════ -->
+  <div class="section card">
+    <div class="sec-head">
+      <div class="sec-num">01</div>
+      <div class="sec-title">判断フロー</div>
+      <div class="sec-line"></div>
+    </div>
+
+    <div class="flow-stack">
+
+      <div class="flow-start">
+        &#9654; 今日、現場に出すはずの部品が見当たらない
+      </div>
+
+      <div class="flow-arrow-down">&#8595;</div>
+
+      <div class="flow-step">
+        <div class="flow-step-icon">&#128269;</div>
+        <div class="flow-step-body">
+          <div class="flow-step-title">WINCSで登録場所を確認する</div>
+          <div class="flow-step-sub">WINCS = 部品のバーコードで「どの棚にあるか」を管理するシステム。バーコード1本に<strong>品名・図面・製番・注番・S番・個数</strong>などの部品情報がすべて入っており、スキャンするとWINCSに登録される</div>
+        </div>
+      </div>
+
+      <div class="flow-arrow-down">&#8595;</div>
+
+      <div class="flow-step">
+        <div class="flow-step-icon">&#128205;</div>
+        <div class="flow-step-body">
+          <div class="flow-step-title">WINCSに表示された棚番号の場所へ行く</div>
+          <div class="flow-step-sub">棚番号 = WINCSに登録されている保管場所の番号</div>
+        </div>
+      </div>
+
+      <div class="flow-arrow-down">&#8595;</div>
+
+      <div class="flow-branch">
+        &#63; 登録場所に部品はある？
+      </div>
+
+      <div class="flow-yesno">
+        <div class="flow-yn-col">
+          <span class="yn-badge yes">YES</span>
+          <div class="flow-result yes">
+            <div class="flow-result-icon">&#10003;</div>
+            <div class="flow-result-text">パレットに積んで<br>現場に出す</div>
+            <div class="flow-result-sub">完了</div>
+          </div>
+        </div>
+        <div class="flow-yn-col">
+          <span class="yn-badge no">NO</span>
+          <div class="flow-result no">
+            <div class="flow-result-icon">&#10007;</div>
+            <div class="flow-result-text">登録場所にない</div>
+            <div class="flow-result-sub">3段階確認へ ↓</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flow-arrow-down" style="text-align:right; padding-right: calc(25% - 8px);">&#8595;</div>
+
+      <div class="flow-2step">
+        <div class="flow-2step-head">
+          &#128270; 3段階確認 — この3つが終わったら「確認完了」
+        </div>
+        <div class="flow-2step-items">
+          <div class="flow-2step-item">
+            <div class="step-badge">1</div>
+            <div>
+              <div class="flow-2step-item-title">同日入荷した別の部品に紛れていないか</div>
+              <div class="flow-2step-item-sub">WINCSで当日入荷分を確認しながら、他の部品の中に混ざっていないか探す。<strong>部品のサイズで探す場所が異なる</strong></div>
+              <div class="flow-size-split">
+                <div class="flow-size-item large">
+                  <div class="flow-size-label">パレット（1200×1200mm）を丸ごと占めるサイズ</div>
+                  <div class="flow-size-desc">パレット1台に1個で置かれるため、形が見えれば一目でわかるものもある</div>
+                </div>
+                <div class="flow-size-arrow">&#8594;</div>
+                <div class="flow-size-item small">
+                  <div class="flow-size-label">パレットに収まるサイズ（自動ラック管理）</div>
+                  <div class="flow-size-desc">棚の<strong>カラーBOX（S番ごとに分類）</strong>を確認する。カラーBOXがいっぱいになったもの・中サイズの部品は<strong>自動ラックに入庫</strong>されているため、棚になければ次のステップ②へ。<br><strong>要注意：</strong>誤って別のS番のBOXに入っていることがあり、その場合は周辺のBOXを順に目視確認が必要なため時間がかかる</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="flow-2step-item">
+            <div class="step-badge">2</div>
+            <div>
+              <div class="flow-2step-item-title">自動ラックに登録されているか確認する</div>
+              <div class="flow-2step-item-sub">自動ラック = ボタン操作で棚が動くシステム。<strong>パレットに収まるサイズの部品（カラーBOXがいっぱいになったものも含む）はここで管理</strong>されている。1回の出し入れに約3分かかる</div>
+            </div>
+          </div>
+          <div class="flow-2step-item">
+            <div class="step-badge">3</div>
+            <div>
+              <div class="flow-2step-item-title">現場にすでに出されていないか確認する</div>
+              <div class="flow-2step-item-sub">払い出し済みになっていないか確認する。出し済みであれば現場で部品が見つかる</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flow-arrow-down">&#8595;</div>
+
+      <div class="flow-branch">
+        &#63; 3段階確認で見つかった？
+      </div>
+
+      <div class="flow-yesno">
+        <div class="flow-yn-col">
+          <span class="yn-badge yes">YES</span>
+          <div class="flow-result yes">
+            <div class="flow-result-icon">&#10003;</div>
+            <div class="flow-result-text">取り出して<br>現場に出す</div>
+            <div class="flow-result-sub">完了</div>
+          </div>
+        </div>
+        <div class="flow-yn-col">
+          <span class="yn-badge no">NO</span>
+          <div class="flow-result no">
+            <div class="flow-result-icon">&#128679;</div>
+            <div class="flow-result-text">倉庫内にない</div>
+            <div class="flow-result-sub">即、事務所へ ↓</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flow-arrow-down" style="text-align:right; padding-right: calc(25% - 8px);">&#8595;</div>
+
+      <div class="flow-goal">
+        <div class="flow-goal-icon">&#128222;</div>
+        <div class="flow-goal-title">事務所に5点を伝えて確認を依頼する</div>
+        <div class="flow-goal-sub">（次のセクションで「5点」の内容を確認できます）</div>
+      </div>
+
+      <div class="info-box">
+        <div class="info-box-icon">&#9432;</div>
+        <div class="info-box-text">
+          <strong>「3段階確認が終わった」が連絡するタイミング</strong> —
+          「しばらく探してから」だと人によって対応がバラバラになります。
+          ①〜③が終わった時点で、すぐ事務所へ連絡することで無駄な時間を防げます。
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- ══════════════ 02 Before / After ══════════════ -->
+  <div class="section card">
+    <div class="sec-head">
+      <div class="sec-num">02</div>
+      <div class="sec-title">Before / After</div>
+      <div class="sec-line"></div>
+    </div>
+
+    <div class="ba-grid">
+      <div class="ba-card before">
+        <div class="ba-label">&#10007; BEFORE — フローなし</div>
+        <div class="ba-timeline">
+          <div class="ba-row">
+            <div class="ba-time">0分〜</div>
+            <div class="ba-text">登録場所へ行くが部品がない</div>
+          </div>
+          <div class="ba-row">
+            <div class="ba-time">〜30分</div>
+            <div class="ba-text">手あたり次第に倉庫内を探し回る</div>
+          </div>
+          <div class="ba-row">
+            <div class="ba-time">〜1時間</div>
+            <div class="ba-text">見つからないまま他の棚も確認し続ける</div>
+          </div>
+          <div class="ba-row">
+            <div class="ba-time">〜2時間</div>
+            <div class="ba-text">ようやく事務所に連絡。すでに2時間ロス</div>
+          </div>
+        </div>
+        <div class="ba-footer">&#9900; 2時間以上のムダ</div>
+      </div>
+
+      <div class="ba-card after">
+        <div class="ba-label">&#10003; AFTER — このフローを使う</div>
+        <div class="ba-timeline">
+          <div class="ba-row">
+            <div class="ba-time">START</div>
+            <div class="ba-text">WINCSで登録場所を確認し、行ってみる</div>
+          </div>
+          <div class="ba-row">
+            <div class="ba-time">①</div>
+            <div class="ba-text">パレット丸ごとサイズはパレット確認、それ以外は棚のカラーBOX（S番で探す）を確認</div>
+          </div>
+          <div class="ba-row">
+            <div class="ba-time">②</div>
+            <div class="ba-text">自動ラックを確認（1回の出し入れに約3分）</div>
+          </div>
+          <div class="ba-row">
+            <div class="ba-time">③</div>
+            <div class="ba-text">現場に出し済みでないか確認する</div>
+          </div>
+          <div class="ba-row highlight">
+            <div class="ba-time">完了</div>
+            <div class="ba-text">3段階確認が終了 → 即、事務所に連絡</div>
+          </div>
+        </div>
+        <div class="ba-footer">&#9900; 3段階が終わり次第、即事務所へ連絡できる</div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ══════════════ 03 事務所に伝える5点 ══════════════ -->
+  <div class="section card">
+    <div class="sec-head">
+      <div class="sec-num">03</div>
+      <div class="sec-title">事務所に伝える5点</div>
+      <div class="sec-line"></div>
+    </div>
+
+    <div class="report-list">
+      <div class="report-item">
+        <div class="report-num">1</div>
+        <div>
+          <div class="report-title">部品名</div>
+          <div class="report-desc">何の部品が見つからないか。型番がわかれば一緒に伝える</div>
+        </div>
+      </div>
+      <div class="report-item">
+        <div class="report-num">2</div>
+        <div>
+          <div class="report-title">WINCSの登録場所</div>
+          <div class="report-desc">WINCSに表示されている棚番号。「○番棚に登録されているが現物がない」と伝える</div>
+        </div>
+      </div>
+      <div class="report-item">
+        <div class="report-num">3</div>
+        <div>
+          <div class="report-title">現場がこの部品を必要な時間</div>
+          <div class="report-desc">現場のラインがいつこの部品を使うか。急ぎかどうかの優先度がわかる</div>
+        </div>
+      </div>
+      <div class="report-item">
+        <div class="report-num">4</div>
+        <div>
+          <div class="report-title">確認した範囲</div>
+          <div class="report-desc">「①同日入荷品（カラーBOX含む）・②自動ラック・③現場への払い出し、の3段階を確認済み」と伝えると、事務所が同じ確認を省略できる</div>
+        </div>
+      </div>
+      <div class="report-item highlight">
+        <div class="report-num">5</div>
+        <div>
+          <div class="report-title">
+            入ってきた経緯
+            <span class="report-badge">再発防止に必須</span>
+          </div>
+          <div class="report-desc">どの会社から・いつ入荷したか。この情報がないと上司が「なぜ正しい場所になかったか」を特定できず、同じ問題が繰り返される</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-box" style="margin-top:12px;">
+      <div class="info-box-icon">&#128161;</div>
+      <div class="info-box-text">
+        <strong>5点目が特に大事な理由</strong> —
+        上司が「どこから来た部品か」を把握しないまま対処すると、同じルートで入った別の部品でも同じ問題が起きます。
+        経緯の報告は「ミスの報告」ではなく、「次に同じことが起きないための情報提供」です。
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ══════════════ 04 まとめ ══════════════ -->
+  <div class="section card">
+    <div class="sec-head">
+      <div class="sec-num">04</div>
+      <div class="sec-title">覚えておく3点</div>
+      <div class="sec-line"></div>
+    </div>
+
+    <div class="summary-list">
+      <div class="summary-item">
+        <div class="summary-num">01</div>
+        <div>
+          <div class="summary-title">登録場所にない = 倉庫にない</div>
+          <div class="summary-desc">WINCSの登録場所に現物がなければ、3段階確認が終わった時点で倉庫内にない。一人で探し続けても見つからない</div>
+        </div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-num">02</div>
+        <div>
+          <div class="summary-title">3段階確認が終わったら、即事務所へ</div>
+          <div class="summary-desc">①同日入荷品を確認（パレット丸ごとサイズはパレット、それ以外は<strong>カラーBOX</strong>）　②自動ラックを確認（1回の出し入れに約3分）　③現場に出し済みでないか確認。この3つが終わった時点で、迷わず連絡する</div>
+        </div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-num">03</div>
+        <div>
+          <div class="summary-title">「入ってきた経緯」を5点目に伝える</div>
+          <div class="summary-desc">部品名・登録場所・必要時間・確認済み範囲、そして<strong>入ってきた経緯</strong>。この5点で事務所が動けて、再発も防げる</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>倉庫作業 判断フロー &nbsp;|&nbsp; diagram-souko</footer>
+
+<script>
+  const canvas = document.getElementById('canvas');
+  const ctx    = canvas.getContext('2d');
+  let W, H, dots;
+
+  function resize() {
+    W = canvas.width  = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+
+  function init() {
+    resize();
+    dots = Array.from({ length: 80 }, () => ({
+      x:  Math.random() * W,
+      y:  Math.random() * H,
+      r:  Math.random() * 1.5 + 0.4,
+      vx: (Math.random() - 0.5) * 0.3,
+      vy: (Math.random() - 0.5) * 0.3,
+      a:  Math.random(),
+    }));
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    dots.forEach(d => {
+      d.x += d.vx;
+      d.y += d.vy;
+      if (d.x < 0) d.x = W;
+      if (d.x > W) d.x = 0;
+      if (d.y < 0) d.y = H;
+      if (d.y > H) d.y = 0;
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(37,99,235,${d.a * 0.35})`;
+      ctx.fill();
+    });
+    for (let i = 0; i < dots.length; i++) {
+      for (let j = i + 1; j < dots.length; j++) {
+        const dx   = dots[i].x - dots[j].x;
+        const dy   = dots[i].y - dots[j].y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 120) {
+          ctx.beginPath();
+          ctx.moveTo(dots[i].x, dots[i].y);
+          ctx.lineTo(dots[j].x, dots[j].y);
+          ctx.strokeStyle = `rgba(37,99,235,${(1 - dist / 120) * 0.12})`;
+          ctx.lineWidth = 0.6;
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(draw);
+  }
+
+  window.addEventListener('resize', resize);
+  init();
+  draw();
+</script>
+
+</body>
+</html>

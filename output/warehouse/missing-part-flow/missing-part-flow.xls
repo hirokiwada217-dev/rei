@@ -1,0 +1,209 @@
+<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:x="urn:schemas-microsoft-com:office:excel"
+      xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+  <meta charset="UTF-8">
+  <meta name="robots" content="noindex">
+  <!--[if gte mso 9]>
+  <xml>
+    <x:ExcelWorkbook>
+      <x:ExcelWorksheets>
+        <x:ExcelWorksheet>
+          <x:Name>判断フロー</x:Name>
+          <x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions>
+        </x:ExcelWorksheet>
+      </x:ExcelWorksheets>
+    </x:ExcelWorkbook>
+  </xml>
+  <![endif]-->
+  <style>
+    body { font-family: 'Yu Gothic UI', Meiryo, sans-serif; font-size: 11pt; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #aaa; padding: 6px 10px; vertical-align: top; }
+    .title-row td { background: #1e3a5f; color: #fff; font-size: 14pt; font-weight: bold; text-align: center; }
+    .section-row td { background: #2563eb; color: #fff; font-weight: bold; font-size: 11pt; }
+    .sub-row td { background: #dbeafe; font-weight: bold; }
+    .warn-row td { background: #fef3c7; }
+    .step-num { width: 40px; text-align: center; font-weight: bold; color: #2563eb; }
+    .note { color: #b45309; font-size: 10pt; }
+    .green-row td { background: #d1fae5; }
+    .header-row td { background: #e2e8f0; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+<table>
+  <!-- タイトル -->
+  <tr><td colspan="3" class="title-row">部品が見つからないときの判断フロー</td></tr>
+  <tr><td colspan="3" style="text-align:center; color:#64748b;">このフローを読めば、「次に何をすればいいか」が一人で決められます。</td></tr>
+  <tr><td colspan="3"></td></tr>
+
+  <!-- 結論 -->
+  <tr><td colspan="3" class="section-row">結論</td></tr>
+  <tr><td colspan="3" style="background:#eff6ff; font-weight:bold;">登録場所にない = 3段階確認が終わった時点で倉庫内にない。3段階確認が終わったら、迷わず事務所へ。</td></tr>
+  <tr><td colspan="3"></td></tr>
+
+  <!-- なぜ起きるか -->
+  <tr><td colspan="3" class="section-row">背景：なぜ起きるか</td></tr>
+  <tr class="header-row">
+    <td style="width:120px;">パターン</td>
+    <td>原因の流れ</td>
+    <td style="width:200px;">結果</td>
+  </tr>
+  <tr>
+    <td style="color:green; font-weight:bold;">正常時</td>
+    <td>部品が入荷 → バーコードをスキャン → WINCSに場所を登録 → 棚に置く</td>
+    <td style="color:green;">すぐ見つかる</td>
+  </tr>
+  <tr class="warn-row">
+    <td style="color:#dc2626; font-weight:bold;">エラー1：スキャン忘れ</td>
+    <td>部品が入荷 → スキャン忘れ → WINCSに未登録 → 登録場所にない</td>
+    <td style="color:#dc2626;">探し回る（最大2時間）</td>
+  </tr>
+  <tr class="warn-row">
+    <td style="color:#dc2626; font-weight:bold;">エラー2：誤入庫</td>
+    <td>部品が入荷 → スキャン済み → 別S番のカラーBOXに投入 → 正しいBOXにない</td>
+    <td style="color:#dc2626;">周辺BOXを順に探す</td>
+  </tr>
+  <tr><td colspan="3" class="note">※ 部品のバーコード：バーコード1本に品名・図面・製番・注番・S番・個数などの部品情報がすべて入っている。スキャンするとWINCSに登録される。カラーBOXはS番ごとに分類されている。</td></tr>
+  <tr><td colspan="3"></td></tr>
+
+  <!-- 判断フロー -->
+  <tr><td colspan="3" class="section-row">01　判断フロー</td></tr>
+  <tr class="header-row">
+    <td style="width:40px;">手順</td>
+    <td style="width:220px;">やること</td>
+    <td>補足・注意</td>
+  </tr>
+  <tr>
+    <td class="step-num">START</td>
+    <td style="font-weight:bold;">今日、現場に出すはずの部品が見当たらない</td>
+    <td></td>
+  </tr>
+  <tr>
+    <td class="step-num">1</td>
+    <td>WINCSで登録場所（棚番号）を確認する</td>
+    <td>WINCS = 部品のバーコードで「どの棚にあるか」を管理するシステム。バーコード1本に品名・図面・製番・注番・S番・個数などの部品情報がすべて入っており、スキャンするとWINCSに登録される</td>
+  </tr>
+  <tr>
+    <td class="step-num">2</td>
+    <td>WINCSに表示された棚番号の場所へ行く</td>
+    <td>棚番号 = WINCSに登録されている保管場所の番号</td>
+  </tr>
+  <tr class="sub-row">
+    <td colspan="3">分岐：登録場所に部品はある？</td>
+  </tr>
+  <tr class="green-row">
+    <td>YES</td>
+    <td>パレットに積んで現場に出す</td>
+    <td>完了</td>
+  </tr>
+  <tr class="warn-row">
+    <td>NO</td>
+    <td>3段階確認へ進む（下記参照）</td>
+    <td></td>
+  </tr>
+  <tr><td colspan="3"></td></tr>
+
+  <!-- 3段階確認 -->
+  <tr><td colspan="3" class="section-row">　└ 3段階確認（NOの場合）</td></tr>
+  <tr class="header-row">
+    <td>確認</td>
+    <td>やること</td>
+    <td>補足・目安時間</td>
+  </tr>
+  <tr>
+    <td class="step-num">①</td>
+    <td>同日入荷した別の部品に紛れていないか</td>
+    <td>
+      【パレット丸ごとサイズ（1200×1200mm）】パレット1台を占めるサイズ。形が見えれば一目でわかるものもある。
+      【パレットに収まるサイズ】棚のカラーBOX（S番ごとに分類）を確認する。カラーBOXがいっぱいになったもの・中サイズは自動ラックに入庫されているため、棚になければ②へ。
+      ※誤って別のS番のBOXに入っている場合は周辺BOXを順に目視確認が必要なため時間がかかる。
+    </td>
+  </tr>
+  <tr>
+    <td class="step-num">②</td>
+    <td>自動ラックに登録されているか確認する</td>
+    <td>自動ラック = ボタン操作で棚が動くシステム。パレットに収まるサイズの部品（カラーBOXがいっぱいになったものも含む）はここで管理。1回の出し入れに約3分かかる。</td>
+  </tr>
+  <tr>
+    <td class="step-num">③</td>
+    <td>現場にすでに出されていないか確認する</td>
+    <td>払い出し済みになっていないか確認する。出し済みであれば現場で部品が見つかる。</td>
+  </tr>
+  <tr class="sub-row">
+    <td colspan="3">分岐：3段階確認で見つかった？</td>
+  </tr>
+  <tr class="green-row">
+    <td>YES</td>
+    <td>取り出して現場に出す</td>
+    <td>完了</td>
+  </tr>
+  <tr class="warn-row">
+    <td>NO</td>
+    <td>即、事務所へ連絡する</td>
+    <td>倉庫内にない → 一人で探し続けない</td>
+  </tr>
+  <tr><td colspan="3"></td></tr>
+
+  <!-- 事務所に伝える5点 -->
+  <tr><td colspan="3" class="section-row">02　事務所に伝える5点</td></tr>
+  <tr class="header-row">
+    <td style="width:40px;">番号</td>
+    <td>項目</td>
+    <td>伝え方の例・補足</td>
+  </tr>
+  <tr>
+    <td class="step-num">1</td>
+    <td>部品名</td>
+    <td>何の部品が見つからないか。型番がわかれば一緒に伝える</td>
+  </tr>
+  <tr>
+    <td class="step-num">2</td>
+    <td>WINCSの登録場所</td>
+    <td>WINCSに表示されている棚番号。「○番棚に登録されているが現物がない」と伝える</td>
+  </tr>
+  <tr>
+    <td class="step-num">3</td>
+    <td>現場がこの部品を必要な時間</td>
+    <td>現場のラインがいつこの部品を使うか。急ぎかどうかの優先度がわかる</td>
+  </tr>
+  <tr>
+    <td class="step-num">4</td>
+    <td>確認した範囲</td>
+    <td>「①同日入荷品（カラーBOX含む）・②自動ラック・③現場への払い出し、の3段階を確認済み」と伝えると、事務所が同じ確認を省略できる</td>
+  </tr>
+  <tr class="warn-row">
+    <td class="step-num">5</td>
+    <td>入ってきた経緯　★再発防止に必須</td>
+    <td>どの会社から・いつ入荷したか。この情報がないと「なぜ正しい場所になかったか」を特定できず、同じ問題が繰り返される</td>
+  </tr>
+  <tr><td colspan="3"></td></tr>
+
+  <!-- まとめ -->
+  <tr><td colspan="3" class="section-row">03　覚えておく3点</td></tr>
+  <tr class="header-row">
+    <td>番号</td>
+    <td>ポイント</td>
+    <td>説明</td>
+  </tr>
+  <tr>
+    <td class="step-num">01</td>
+    <td>登録場所にない = 倉庫にない</td>
+    <td>3段階確認が終わった時点で倉庫内にない。一人で探し続けても見つからない</td>
+  </tr>
+  <tr>
+    <td class="step-num">02</td>
+    <td>3段階確認が終わったら、即事務所へ</td>
+    <td>①同日入荷品を確認（パレット丸ごとサイズはパレット、それ以外はカラーBOX）　②自動ラックを確認（1回の出し入れに約3分）　③現場に出し済みでないか確認。この3つが終わった時点で、迷わず連絡する</td>
+  </tr>
+  <tr>
+    <td class="step-num">03</td>
+    <td>「入ってきた経緯」を5点目に伝える</td>
+    <td>部品名・登録場所・必要時間・確認済み範囲、そして入ってきた経緯。この5点で事務所が動けて、再発も防げる</td>
+  </tr>
+
+</table>
+
+</body>
+</html>

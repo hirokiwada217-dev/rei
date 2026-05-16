@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<!-- スタイルは Tailwind CSS（Play CDN）のユーティリティクラスのみ。講義どおり「Tailwind CSSを使ってください」に準拠。 -->
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+  <meta name="description" content="Tailwind CSS でスタイリングした完成形レポートHTML（第3回・報告の自動化）">
+  <title>退勤チェック日報｜完成形イメージ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ads: {
+              bg: '#FFFFFF',
+              surface: '#F8FAFC',
+              border: '#E2E8F0',
+              accent: '#3B82F6',
+              'accent-light': '#2563EB',
+              muted: '#64748B',
+              dim: '#94A3B8',
+              positive: '#10B981',
+              warning: '#F59E0B',
+            }
+          },
+          fontFamily: {
+            sans: ['"Noto Sans JP"', '"Hiragino Sans"', '"Yu Gothic UI"', '"Meiryo"', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-ads-bg text-slate-600 antialiased leading-relaxed border-t-4 border-ads-accent min-h-screen">
+  <div class="max-w-3xl mx-auto px-5 pt-2 flex justify-end print:hidden">
+    <button type="button" onclick="window.print()" class="flex items-center gap-1.5 text-xs text-ads-dim hover:text-ads-accent transition-colors cursor-pointer">
+      <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+      印刷
+    </button>
+  </div>
+
+  <main class="max-w-3xl mx-auto px-5 py-8 md:py-12">
+    <header class="text-center mb-10">
+      <p class="inline-flex items-center gap-2 bg-ads-accent/10 text-ads-accent-light px-4 py-1.5 rounded-full text-sm font-medium mb-4">
+        <i data-lucide="clipboard-check" class="w-4 h-4"></i>
+        毎日の退勤フロー用
+      </p>
+      <h1 class="text-2xl md:text-3xl font-black text-slate-900 tracking-tight mb-2">退勤チェック日報</h1>
+      <p class="text-sm text-ads-muted max-w-xl mx-auto">
+        トリガー（通知）のあとに開く<strong class="text-slate-700">完成レポート</strong>のイメージです。打刻は必ず本人が勤怠システムで行います。
+      </p>
+    </header>
+
+    <section class="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-2xl p-6 md:p-8 mb-8 shadow-lg">
+      <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+        <div>
+          <p class="text-slate-400 text-sm font-medium mb-1">対象日</p>
+          <p id="report-date" class="text-3xl md:text-4xl font-black tracking-tight tabular-nums">—</p>
+          <p id="report-weekday" class="text-slate-400 text-sm mt-1">—</p>
+        </div>
+        <div class="flex items-center gap-2 text-amber-300/90 text-sm font-medium bg-white/10 rounded-xl px-4 py-2 self-start md:self-end">
+          <i data-lucide="bell" class="w-4 h-4 shrink-0"></i>
+          リマインド時刻はツール側で設定
+        </div>
+      </div>
+    </section>
+
+    <section class="mb-8">
+      <h2 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+        <i data-lucide="list-checks" class="w-5 h-5 text-ads-accent"></i>
+        今日のチェックリスト
+      </h2>
+      <ul class="space-y-3">
+        <li class="flex gap-3 bg-ads-surface border border-ads-border rounded-xl p-4">
+          <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ads-accent text-white text-sm font-bold">1</span>
+          <div>
+            <p class="font-bold text-slate-900 text-sm">会社指定の勤怠システムを開く</p>
+            <p class="text-xs text-ads-muted mt-0.5">ブックマークやツールから URL を開いてログインする</p>
+          </div>
+        </li>
+        <li class="flex gap-3 bg-ads-surface border border-ads-border rounded-xl p-4">
+          <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ads-accent text-white text-sm font-bold">2</span>
+          <div>
+            <p class="font-bold text-slate-900 text-sm">退勤を本人が打刻する</p>
+            <p class="text-xs text-ads-muted mt-0.5">自動打刻は行わない（記録は実態と一致させる）</p>
+          </div>
+        </li>
+        <li class="flex gap-3 bg-ads-surface border border-ads-border rounded-xl p-4">
+          <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ads-accent text-white text-sm font-bold">3</span>
+          <div>
+            <p class="font-bold text-slate-900 text-sm">画面を閉じて一日を終える</p>
+            <p class="text-xs text-ads-muted mt-0.5">未操作のタブが残っていないかざっと確認</p>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <section class="grid md:grid-cols-2 gap-4 mb-8">
+      <div class="rounded-xl border border-ads-border bg-white p-5">
+        <h3 class="text-xs font-bold text-ads-dim uppercase tracking-wider mb-3">ステータス（手入力イメージ）</h3>
+        <div class="flex items-center gap-2">
+          <span class="inline-flex h-2.5 w-2.5 rounded-full bg-ads-warning animate-pulse"></span>
+          <span class="text-sm font-medium text-slate-800">未打刻の可能性あり</span>
+        </div>
+        <p class="text-xs text-ads-muted mt-2 leading-relaxed">本番ではスプレッドシートや JSON の値をテンプレに流し込み、プログラムで「型にはめる」とブレが減ります。</p>
+      </div>
+      <div class="rounded-xl border border-emerald-200 bg-emerald-50/80 p-5">
+        <h3 class="text-xs font-bold text-emerald-800 uppercase tracking-wider mb-3">講義との対応</h3>
+        <ul class="text-xs text-emerald-900 space-y-1.5 leading-relaxed">
+          <li class="flex gap-2"><span class="font-mono text-emerald-600 shrink-0">①</span>完成形の HTML（Tailwind）が模範解答</li>
+          <li class="flex gap-2"><span class="font-mono text-emerald-600 shrink-0">②</span>日付・曜日はコードで固定しやすい部分</li>
+          <li class="flex gap-2"><span class="font-mono text-emerald-600 shrink-0">③</span>届け先は Surge / メール / Slack などに拡張</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="rounded-xl border border-dashed border-ads-border bg-ads-surface/50 p-5 md:p-6">
+      <h2 class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
+        <i data-lucide="git-branch" class="w-4 h-4 text-ads-muted"></i>
+        4パーツ（設計メモ用）
+      </h2>
+      <dl class="grid sm:grid-cols-2 gap-3 text-xs">
+        <div class="bg-white rounded-lg border border-ads-border p-3">
+          <dt class="font-bold text-ads-accent mb-1">トリガー</dt>
+          <dd class="text-ads-muted">毎日の定時（例: 終業15分前）／手動ボタン</dd>
+        </div>
+        <div class="bg-white rounded-lg border border-ads-border p-3">
+          <dt class="font-bold text-ads-accent mb-1">ソース元</dt>
+          <dd class="text-ads-muted">空テンプレ or スプレッドシート1行（任意）</dd>
+        </div>
+        <div class="bg-white rounded-lg border border-ads-border p-3">
+          <dt class="font-bold text-ads-accent mb-1">処理する場所</dt>
+          <dd class="text-ads-muted">GAS / GitHub Actions / ローカルスクリプト</dd>
+        </div>
+        <div class="bg-white rounded-lg border border-ads-border p-3">
+          <dt class="font-bold text-ads-accent mb-1">届ける先</dt>
+          <dd class="text-ads-muted">この HTML の URL・メール・Slack 等</dd>
+        </div>
+      </dl>
+    </section>
+  </main>
+
+  <footer class="max-w-3xl mx-auto px-5 pb-10 pt-4 border-t border-ads-border/30">
+    <p class="text-xs text-ads-dim text-center mb-2">第3回「報告の自動化」用・完成形イメージ（ダミーデータ）</p>
+    <p class="text-[10px] text-ads-dim/80 text-center font-mono">Styled with Tailwind CSS (CDN)</p>
+  </footer>
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    lucide.createIcons();
+    (function () {
+      var d = new Date();
+      var y = d.getFullYear();
+      var m = d.getMonth() + 1;
+      var day = d.getDate();
+      var w = ['日', '月', '火', '水', '木', '金', '土'][d.getDay()];
+      var el = document.getElementById('report-date');
+      var elW = document.getElementById('report-weekday');
+      if (el) el.textContent = y + '年' + m + '月' + day + '日';
+      if (elW) el.textContent = '曜日: ' + w;
+    })();
+  </script>
+</body>
+</html>

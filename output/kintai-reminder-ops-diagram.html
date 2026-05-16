@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+  <meta name="googlebot" content="noindex, nofollow">
+  <meta property="og:title" content="勤怠リマインダー（GitHub Actions）図解">
+  <meta property="og:description" content="ops/kintai-reminder の運用を一枚で把握できるフロー図とセットアップ要点です。">
+  <meta property="og:type" content="article">
+  <title>勤怠リマインダー（GitHub Actions）図解</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23FFFFFF'/><rect x='8' y='8' width='84' height='84' rx='14' fill='none' stroke='%233B82F6' stroke-width='4'/><circle cx='32' cy='40' r='10' fill='%233B82F6' opacity='0.8'/><circle cx='68' cy='40' r='10' fill='%2360A5FA' opacity='0.8'/><rect x='25' y='62' width='50' height='6' rx='3' fill='%2394A3B8' opacity='0.6'/><rect x='30' y='74' width='40' height='6' rx='3' fill='%2394A3B8' opacity='0.3'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ads: {
+              bg: '#FFFFFF',
+              surface: '#F8FAFC',
+              hover: '#F1F5F9',
+              border: '#E2E8F0',
+              accent: '#3B82F6',
+              'accent-light': '#2563EB',
+              text: '#1E293B',
+              muted: '#64748B',
+              dim: '#94A3B8',
+              positive: '#10B981',
+              negative: '#EF4444',
+              warning: '#F59E0B',
+            }
+          },
+          fontFamily: {
+            sans: ['"Noto Sans JP"', '"Hiragino Sans"', '"Hiragino Kaku Gothic ProN"', '"Yu Gothic UI"', '"Meiryo"', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      body { border-top: none !important; }
+      .rounded-xl { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body class="bg-ads-bg text-slate-600 antialiased leading-relaxed border-t-4 border-ads-accent">
+  <div class="no-print max-w-3xl mx-auto px-5 pt-2 flex justify-end">
+    <button onclick="window.print()" class="flex items-center gap-1.5 text-xs text-ads-dim hover:text-ads-accent transition-colors cursor-pointer">
+      <i data-lucide="download" class="w-3.5 h-3.5"></i>
+      PDF
+    </button>
+  </div>
+  <main class="max-w-3xl mx-auto px-5 py-10 md:py-16">
+
+<div class="text-center mb-10">
+  <div class="inline-flex items-center gap-2 bg-amber-500/10 text-amber-700 px-4 py-1.5 rounded-full text-sm font-medium mb-5">
+    <i data-lucide="workflow" class="w-4 h-4"></i>
+    運用メモの図解
+  </div>
+  <h1 class="text-3xl md:text-4xl font-black text-slate-900 tracking-tight mb-4">
+    勤怠リマインダー<br class="sm:hidden"><span class="text-ads-accent-light">（GitHub Actions）</span>
+  </h1>
+  <p class="text-ads-muted max-w-xl mx-auto leading-relaxed">
+    <code class="text-xs bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">ops/kintai-reminder/README.md</code>
+    の内容を、フローと設定だけに絞って可視化しました。
+  </p>
+</div>
+
+<!-- ひとこと -->
+<div class="bg-gradient-to-br from-blue-50 to-slate-50 border border-blue-100 rounded-2xl p-6 md:p-8 mb-10">
+  <div class="flex items-start gap-3">
+    <div class="shrink-0 w-11 h-11 rounded-xl bg-white border border-blue-200 flex items-center justify-center shadow-sm">
+      <i data-lucide="mail-check" class="w-6 h-6 text-ads-accent"></i>
+    </div>
+    <div>
+      <p class="font-bold text-slate-900 text-lg mb-1">ひとことで</p>
+      <p class="text-sm leading-relaxed text-slate-700">
+        <strong class="text-slate-900">平日 JST 19 時前後</strong>は入力促し（<code class="text-xs bg-white px-1 rounded border border-blue-200">morning</code>）、<strong class="text-slate-900">21 時前後</strong>は入力確認（<code class="text-xs bg-white px-1 rounded border border-blue-200">evening</code>）。どちらも <strong class="text-slate-900">GitHub Actions の schedule</strong> と <strong class="text-slate-900">Resend</strong> です。スロットごとに同一 UTC 日はキャッシュで<strong class="text-slate-900">最大 1 通</strong>。実行は混雑でずれることがあります。
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- メインフロー -->
+<section class="mb-10" aria-labelledby="flow-heading">
+  <h2 id="flow-heading" class="text-xl font-black text-slate-900 mb-4 flex items-center gap-2">
+    <i data-lucide="git-branch" class="w-6 h-6 text-ads-accent"></i>
+    実行の流れ（kintai-reminder）
+  </h2>
+  <p class="text-sm text-ads-muted mb-6">
+    ジョブは <code class="text-xs bg-slate-100 px-1 rounded">remind-morning</code> と <code class="text-xs bg-slate-100 px-1 rounded">remind-evening</code> です（<code class="text-xs bg-slate-100 px-1 rounded">kintai-reminder.yml</code>）。どちらの cron で起きたかは <code class="text-xs bg-slate-100 px-1 rounded">github.event.schedule</code> で振り分け、手動実行は入力 <code class="text-xs bg-slate-100 px-1 rounded">slot</code> で選びます。
+  </p>
+
+  <div class="space-y-0 border border-ads-border rounded-2xl overflow-hidden bg-white shadow-sm">
+    <!-- Step 1 -->
+    <div class="flex gap-3 p-4 md:p-5 border-b border-ads-border bg-violet-50/40">
+      <span class="shrink-0 w-8 h-8 rounded-full bg-violet-600 text-white text-xs font-black flex items-center justify-center">1</span>
+      <div class="min-w-0">
+        <p class="font-bold text-slate-900">トリガー</p>
+        <p class="text-sm text-ads-muted mt-1">
+          <strong class="text-slate-800">schedule</strong> は平日 <strong class="text-slate-800">UTC 10:00（JST 19:00）</strong> と <strong class="text-slate-800">UTC 12:00（JST 21:00）</strong> の 2 本。それぞれ <strong class="text-slate-900">remind-morning</strong> / <strong class="text-slate-900">remind-evening</strong> のみが実行されます。
+          <strong class="text-slate-800">workflow_dispatch</strong>（手動）は <strong class="text-slate-900">slot</strong>（morning / evening）でどちらか一方だけ動きます。
+        </p>
+      </div>
+    </div>
+    <!-- Step 2 -->
+    <div class="flex gap-3 p-4 md:p-5 border-b border-ads-border">
+      <span class="shrink-0 w-8 h-8 rounded-full bg-slate-700 text-white text-xs font-black flex items-center justify-center">2</span>
+      <div class="min-w-0">
+        <p class="font-bold text-slate-900">リポジトリを checkout</p>
+        <p class="text-sm text-ads-muted mt-1">スクリプトを読むためにコードを取得します。</p>
+      </div>
+    </div>
+    <!-- Step 3 -->
+    <div class="flex gap-3 p-4 md:p-5 border-b border-ads-border bg-ads-surface/80">
+      <span class="shrink-0 w-8 h-8 rounded-full bg-slate-700 text-white text-xs font-black flex items-center justify-center">3</span>
+      <div class="min-w-0">
+        <p class="font-bold text-slate-900">今日の日付（UTC）</p>
+        <p class="text-sm text-ads-muted mt-1">
+          <code class="text-xs bg-white px-1 rounded border border-ads-border">YYYY-MM-DD</code> を出力し、次のキャッシュキーに使います。
+        </p>
+      </div>
+    </div>
+    <!-- Step 4 branch -->
+    <div class="flex gap-3 p-4 md:p-5 border-b border-ads-border bg-amber-50/50">
+      <span class="shrink-0 w-8 h-8 rounded-full bg-amber-600 text-white text-xs font-black flex items-center justify-center">4</span>
+      <div class="min-w-0 flex-1">
+        <p class="font-bold text-slate-900">Actions Cache を確認</p>
+        <p class="text-sm text-ads-muted mt-1 mb-4">キー例: <code class="text-xs bg-white px-1 rounded border">kintai-reminder-morning-&lt;UTC日付&gt;</code> / <code class="text-xs bg-white px-1 rounded border">kintai-reminder-evening-&lt;UTC日付&gt;</code></p>
+        <div class="grid md:grid-cols-2 gap-3">
+          <div class="rounded-xl border-2 border-emerald-200 bg-emerald-50/80 p-4">
+            <p class="text-xs font-bold text-emerald-800 uppercase tracking-wide mb-1">キャッシュヒット</p>
+            <p class="text-sm text-slate-700">その<strong class="text-slate-800">スロット</strong>の UTC 日には<strong>すでに送信済み</strong>とみなし、<strong class="text-emerald-900">メール送信ステップはスキップ</strong>されます。</p>
+          </div>
+          <div class="rounded-xl border-2 border-blue-200 bg-blue-50/80 p-4">
+            <p class="text-xs font-bold text-blue-800 uppercase tracking-wide mb-1">キャッシュミス</p>
+            <p class="text-sm text-slate-700"><code class="text-[11px] bg-white px-1 rounded">send-resend.sh</code> が動き、<strong class="text-blue-900">Resend API</strong> で 1 通送信。その後 <code class="text-[11px] bg-white px-1 rounded">.sent-marker-morning</code> または <code class="text-[11px] bg-white px-1 rounded">.sent-marker-evening</code> でキャッシュが保存されます。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Step 5 -->
+    <div class="flex gap-3 p-4 md:p-5 bg-sky-50/40">
+      <span class="shrink-0 w-8 h-8 rounded-full bg-sky-600 text-white text-xs font-black flex items-center justify-center">5</span>
+      <div class="min-w-0">
+        <p class="font-bold text-slate-900">あなたの受信箱</p>
+        <p class="text-sm text-ads-muted mt-1">
+          件名・本文・勤怠 URL は Secrets / Variables から組み立てられます（実際の打刻は勤怠システム側で行います）。
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ASCII 一行フロー -->
+<div class="mb-10 rounded-xl bg-slate-900 text-slate-100 p-4 md:p-5 overflow-x-auto">
+  <p class="text-[10px] text-slate-400 font-medium mb-2 tracking-wider">COMPACT VIEW</p>
+  <pre class="text-[11px] md:text-xs font-mono leading-relaxed whitespace-pre">cron（19時・21時/JST）/ 手動（slot）→ remind-morning または remind-evening
+    → checkout → UTC日付 → cache（スロット別）?
+                                    ├─ hit  → 送信しない
+                                    └─ miss → send-resend.sh → Resend → メール → .sent-marker-*</pre>
+</div>
+
+<!-- 前提 -->
+<section class="mb-10" aria-labelledby="req-heading">
+  <h2 id="req-heading" class="text-xl font-black text-slate-900 mb-4 flex items-center gap-2">
+    <i data-lucide="shield-check" class="w-6 h-6 text-emerald-600"></i>
+    前提（README より）
+  </h2>
+  <ul class="space-y-2 text-sm">
+    <li class="flex gap-2 items-start"><i data-lucide="check" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i><span><a class="text-ads-accent-light underline hover:no-underline" href="https://resend.com/">Resend</a> の API キー（無料枠から開始可）</span></li>
+    <li class="flex gap-2 items-start"><i data-lucide="check" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i><span>送信元・送信先は Resend のポリシーに適合したアドレス</span></li>
+    <li class="flex gap-2 items-start"><i data-lucide="check" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i><span>リポジトリが GitHub 上にあり、Actions が有効</span></li>
+  </ul>
+</section>
+
+<!-- Secrets -->
+<section class="mb-10" aria-labelledby="secrets-heading">
+  <h2 id="secrets-heading" class="text-xl font-black text-slate-900 mb-4 flex items-center gap-2">
+    <i data-lucide="key-round" class="w-6 h-6 text-amber-600"></i>
+    Repository secrets
+  </h2>
+  <p class="text-sm text-ads-muted mb-4">GitHub: Settings → Secrets and variables → Actions</p>
+  <div class="grid sm:grid-cols-2 gap-3">
+    <div class="rounded-xl border border-ads-border bg-white p-4 shadow-sm">
+      <p class="font-mono text-xs font-bold text-ads-accent-light">RESEND_API_KEY</p>
+      <p class="text-xs text-ads-muted mt-1">例: <code class="bg-slate-50 px-1 rounded">re_...</code></p>
+    </div>
+    <div class="rounded-xl border border-ads-border bg-white p-4 shadow-sm">
+      <p class="font-mono text-xs font-bold text-ads-accent-light">KINTAI_MAIL_TO</p>
+      <p class="text-xs text-ads-muted mt-1">届け先（自分）</p>
+    </div>
+    <div class="rounded-xl border border-ads-border bg-white p-4 shadow-sm">
+      <p class="font-mono text-xs font-bold text-ads-accent-light">KINTAI_MAIL_FROM</p>
+      <p class="text-xs text-ads-muted mt-1">送信元（Resend の案内に従う）</p>
+    </div>
+    <div class="rounded-xl border border-ads-border bg-white p-4 shadow-sm">
+      <p class="font-mono text-xs font-bold text-ads-accent-light">KINTAI_URL</p>
+      <p class="text-xs text-ads-muted mt-1">メール本文に入れる勤怠 URL</p>
+    </div>
+  </div>
+  <div class="mt-4 rounded-xl border border-dashed border-ads-border bg-ads-surface p-4 space-y-2">
+    <p class="text-xs font-bold text-slate-800 mb-1">（任意）Repository variables</p>
+    <div>
+      <p class="font-mono text-xs text-ads-accent-light">KINTAI_MAIL_SUBJECT_MORNING</p>
+      <p class="text-xs text-ads-muted mt-1">19 時前後メールの件名。未設定なら「【勤怠】本日の勤怠入力」</p>
+    </div>
+    <div class="mt-2">
+      <p class="font-mono text-xs text-ads-accent-light">KINTAI_MAIL_SUBJECT_EVENING</p>
+      <p class="text-xs text-ads-muted mt-1">21 時前後メールの件名。未設定なら「【勤怠】本日の入力確認（21時）」</p>
+    </div>
+  </div>
+</section>
+
+<!-- 動作確認 -->
+<section class="mb-10 rounded-2xl border border-ads-border bg-white p-6 shadow-sm" aria-labelledby="test-heading">
+  <h2 id="test-heading" class="text-lg font-black text-slate-900 mb-3 flex items-center gap-2">
+    <i data-lucide="play-circle" class="w-5 h-5 text-ads-accent"></i>
+    動作確認
+  </h2>
+  <p class="text-sm text-slate-700">
+    GitHub の <strong class="text-slate-900">Actions</strong> → <strong class="text-slate-900">kintai-reminder</strong> → <strong class="text-slate-900">Run workflow</strong> で <strong class="text-slate-900">slot</strong> を選ぶと、<strong class="text-slate-900">morning</strong> または <strong class="text-slate-900">evening</strong> の文面がテストで 1 通届きます（キャッシュ済み UTC 日はスキップ）。
+  </p>
+</section>
+
+<!-- Cron 表 -->
+<section class="mb-10" aria-labelledby="cron-heading">
+  <h2 id="cron-heading" class="text-xl font-black text-slate-900 mb-4 flex items-center gap-2">
+    <i data-lucide="clock" class="w-6 h-6 text-violet-600"></i>
+    時刻の合わせ方（cron は UTC）
+  </h2>
+  <div class="overflow-x-auto rounded-xl border border-ads-border">
+    <table class="w-full text-sm">
+      <thead class="bg-slate-100 text-slate-800">
+        <tr>
+          <th class="text-left font-bold px-4 py-3">送りたい JST</th>
+          <th class="text-left font-bold px-4 py-3">UTC の時</th>
+          <th class="text-left font-bold px-4 py-3">cron の例</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-ads-border bg-white">
+        <tr>
+          <td class="px-4 py-3">平日 19:00（入力促し・Actions）</td>
+          <td class="px-4 py-3">10:00</td>
+          <td class="px-4 py-3 font-mono text-xs"><code>0 10 * * 1-5</code>（既定）</td>
+        </tr>
+        <tr>
+          <td class="px-4 py-3">平日 21:00（入力確認・Actions）</td>
+          <td class="px-4 py-3">12:00</td>
+          <td class="px-4 py-3 font-mono text-xs"><code>0 12 * * 1-5</code>（既定）</td>
+        </tr>
+        <tr>
+          <td class="px-4 py-3">平日 9:00</td>
+          <td class="px-4 py-3">0:00</td>
+          <td class="px-4 py-3 font-mono text-xs"><code>0 0 * * 1-5</code></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="text-xs text-ads-muted mt-3">YAML の <code class="bg-slate-100 px-1 rounded">cron</code> と、対応するジョブの <code class="bg-slate-100 px-1 rounded">github.event.schedule == '…'</code> を同じ式に揃えてコミットします。</p>
+</section>
+
+<!-- やらないこと -->
+<section class="mb-10 rounded-2xl border-2 border-amber-200 bg-amber-50/60 p-6" aria-labelledby="scope-heading">
+  <h2 id="scope-heading" class="text-lg font-black text-amber-900 mb-3 flex items-center gap-2">
+    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+    このワークフローがやらないこと
+  </h2>
+  <p class="text-sm text-slate-800 leading-relaxed">
+    <strong class="text-slate-900">勤怠の「保存」イベントとは連動しません</strong>（セキュリティや SaaS 仕様で個人から完了メールが組めないことがあります）。
+    <strong class="text-slate-900">19 時・21 時の定期メール</strong>はそれぞれ入力促し・セルフチェックの文面であり、<strong class="text-slate-900">入力済みかどうかは自動では分かりません</strong>。
+    <strong class="text-slate-900">schedule</strong> は混雑でずれることがあるので、きっちり 19:00 に届けたい場合は端末通知と併用してください。公式のプッシュ通知などがあれば併用してください。
+  </p>
+</section>
+
+<!-- 別案 -->
+<section class="mb-10 rounded-2xl border border-dashed border-slate-300 bg-slate-50/80 p-6" aria-labelledby="alt-heading">
+  <h2 id="alt-heading" class="text-lg font-black text-slate-900 mb-2 flex items-center gap-2">
+    <i data-lucide="smartphone" class="w-5 h-5 text-slate-600"></i>
+    別案: 19 時を端末通知のみにする
+  </h2>
+  <p class="text-sm text-slate-700 leading-relaxed">
+    既定は <strong class="text-slate-900">19 時・21 時とも GitHub Actions</strong> です。<strong class="text-slate-900">19 時だけ</strong> クラウド送信にしたくない場合は、<code class="text-xs bg-white px-1 rounded border border-slate-200">kintai-reminder.yml</code> の朝側 <strong class="text-slate-900">cron</strong>（<code class="text-xs bg-white px-1 rounded border border-slate-200">remind-morning</code>）を外し、端末の時刻オートメーション等で促してください。文面のたたき台は <code class="text-xs bg-white px-1 rounded border border-slate-200">send-resend.sh</code> の <strong class="text-slate-900">morning</strong> ブロックです（詳細は README の同タイトル節）。
+  </p>
+</section>
+
+<!-- トラブルシュート -->
+<section class="mb-6" aria-labelledby="ts-heading">
+  <h2 id="ts-heading" class="text-xl font-black text-slate-900 mb-4 flex items-center gap-2">
+    <i data-lucide="wrench" class="w-6 h-6 text-slate-600"></i>
+    トラブルシュート（README より）
+  </h2>
+  <div class="space-y-3">
+    <div class="rounded-xl border border-ads-border bg-white p-4">
+      <p class="font-bold text-slate-900 text-sm">403 / ドメイン未検証</p>
+      <p class="text-xs text-ads-muted mt-1">Resend で From ドメイン・受信先の制約を確認</p>
+    </div>
+    <div class="rounded-xl border border-ads-border bg-white p-4">
+      <p class="font-bold text-slate-900 text-sm">Actions が走らない</p>
+      <p class="text-xs text-ads-muted mt-1">既定ブランチの YAML、fork なら Actions の有効化を確認</p>
+    </div>
+    <div class="rounded-xl border border-ads-border bg-white p-4">
+      <p class="font-bold text-slate-900 text-sm">キャッシュのせいで送れない</p>
+      <p class="text-xs text-ads-muted mt-1">日付をまたぐか、キャッシュ一覧から <code class="bg-slate-100 px-1 rounded">kintai-reminder-morning-*</code> / <code class="bg-slate-100 px-1 rounded">kintai-reminder-evening-*</code> を削除して再実行</p>
+    </div>
+  </div>
+</section>
+
+<!-- 関連 -->
+<div class="rounded-xl bg-ads-surface border border-ads-border p-5 text-center space-y-4">
+  <div>
+    <p class="text-xs font-bold text-slate-500 uppercase tracking-wide mb-2">関連</p>
+    <p class="text-sm text-slate-700 mb-3">体験の図解（19 時・21 時・セキュリティ前提を整理）</p>
+    <a href="https://diagram-kintai-kinrou-experience.surge.sh/" class="inline-flex items-center gap-2 text-ads-accent-light font-bold text-sm hover:underline">
+      diagram-kintai-kinrou-experience.surge.sh
+      <i data-lucide="external-link" class="w-4 h-4"></i>
+    </a>
+  </div>
+  <div class="border-t border-ads-border pt-4">
+    <p class="text-sm text-slate-700 mb-3">旧ストーリーの完成図モック（保存連動の完了メール想定・参照用）</p>
+    <a href="https://diagram-kintai-kinrou-mock.surge.sh/" class="inline-flex items-center gap-2 text-slate-700 font-semibold text-sm hover:underline">
+      diagram-kintai-kinrou-mock.surge.sh
+      <i data-lucide="external-link" class="w-4 h-4"></i>
+    </a>
+  </div>
+</div>
+
+  </main>
+  <footer class="max-w-3xl mx-auto px-5 pb-10 pt-6 border-t border-ads-border/30">
+    <p class="text-xs text-ads-dim text-center">AI-Driven School の図解ツールで作成</p>
+  </footer>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>lucide.createIcons();</script>
+</body>
+</html>

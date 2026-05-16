@@ -1,0 +1,93 @@
+# 勤怠: 平日 JST 19 時前後（入力促し）と 21 時前後（入力確認）を GitHub Actions + Resend で送信
+# スロットごとに UTC 日あたり最大 1 通（Actions Cache）。cron は UTC → README の表で JST に換算。
+# 複数 cron があるため、各ジョブは github.event.schedule でどちらの時刻かを判定します。
+name: kintai-reminder
+
+on:
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: "手動テスト: どちらの文面で送るか"
+        required: false
+        default: evening
+        type: choice
+        options:
+          - evening
+          - morning
+  schedule:
+    - cron: "0 10 * * 1-5" # 平日 10:00 UTC = JST 19:00 … 入力促し（morning）
+    - cron: "0 12 * * 1-5" # 平日 12:00 UTC = JST 21:00 … 入力確認（evening）
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kintai-reminder-${{ github.workflow }}-${{ github.job }}
+  cancel-in-progress: false
+
+jobs:
+  remind-morning:
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.slot == 'morning') || (github.event_name == 'schedule' && github.event.schedule == '0 10 * * 1-5') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: UTC date (YYYY-MM-DD)
+        id: day
+        run: echo "d=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v4
+        id: cache
+        with:
+          path: ops/kintai-reminder/.sent-marker-morning
+          key: kintai-reminder-morning-${{ steps.day.outputs.d }}
+
+      - name: Send morning reminder (Resend)
+        if: steps.cache.outputs.cache-hit != 'true'
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          MAIL_TO: ${{ secrets.KINTAI_MAIL_TO }}
+          MAIL_FROM: ${{ secrets.KINTAI_MAIL_FROM }}
+          KINTAI_URL: ${{ secrets.KINTAI_URL }}
+          REMINDER_KIND: morning
+          SUBJECT: ${{ vars.KINTAI_MAIL_SUBJECT_MORNING }}
+        run: bash ops/kintai-reminder/send-resend.sh
+
+      - name: Mark sent (morning)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ops/kintai-reminder
+          echo "${{ steps.day.outputs.d }}" > ops/kintai-reminder/.sent-marker-morning
+
+  remind-evening:
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.slot == 'evening') || (github.event_name == 'schedule' && github.event.schedule == '0 12 * * 1-5') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: UTC date (YYYY-MM-DD)
+        id: day
+        run: echo "d=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v4
+        id: cache
+        with:
+          path: ops/kintai-reminder/.sent-marker-evening
+          key: kintai-reminder-evening-${{ steps.day.outputs.d }}
+
+      - name: Send evening check (Resend)
+        if: steps.cache.outputs.cache-hit != 'true'
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          MAIL_TO: ${{ secrets.KINTAI_MAIL_TO }}
+          MAIL_FROM: ${{ secrets.KINTAI_MAIL_FROM }}
+          KINTAI_URL: ${{ secrets.KINTAI_URL }}
+          REMINDER_KIND: evening
+          SUBJECT: ${{ vars.KINTAI_MAIL_SUBJECT_EVENING }}
+        run: bash ops/kintai-reminder/send-resend.sh
+
+      - name: Mark sent (evening)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ops/kintai-reminder
+          echo "${{ steps.day.outputs.d }}" > ops/kintai-reminder/.sent-marker-evening

@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="平日JST19時・21時をGitHub Actionsのscheduleで自動メール（Resend）。入力までの流れと設計の4枠の図解です。">
+  <meta name="theme-color" content="#1e1b4b">
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+  <meta name="googlebot" content="noindex, nofollow">
+  <meta property="og:title" content="勤怠リマインドと19時・21時のGitHub Actions自動メール（体験の図解）">
+  <meta property="og:description" content="19時・21時ともGitHub Actionsの定期実行でResend送信。入力と設計の4枠を一枚に整理します。">
+  <meta property="og:type" content="article">
+  <title>勤怠リマインドと19時・21時のGitHub Actions自動メール（体験の図解）</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%231e1b4b'/><path d='M28 38h44v8H28zm0 18h32v8H28zm0 18h40v8H28z' fill='%2367e8f9'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ads: {
+              bg: '#f8fafc',
+              surface: '#ffffff',
+              hover: '#f1f5f9',
+              border: '#e2e8f0',
+              accent: '#6366f1',
+              'accent-light': '#4f46e5',
+              text: '#0f172a',
+              muted: '#64748b',
+              dim: '#94a3b8',
+              positive: '#10b981',
+              negative: '#ef4444',
+              warning: '#f59e0b',
+            }
+          },
+          fontFamily: {
+            sans: ['"Noto Sans JP"', '"Hiragino Sans"', '"Hiragino Kaku Gothic ProN"', '"Yu Gothic UI"', '"Meiryo"', 'sans-serif'],
+            display: ['"Plus Jakarta Sans"', '"Noto Sans JP"', 'sans-serif'],
+          },
+          boxShadow: {
+            glow: '0 0 40px -10px rgba(99, 102, 241, 0.45)',
+            card: '0 4px 24px -4px rgba(15, 23, 42, 0.08), 0 8px 16px -8px rgba(15, 23, 42, 0.06)',
+            'card-hover': '0 12px 40px -8px rgba(99, 102, 241, 0.18), 0 8px 24px -12px rgba(15, 23, 42, 0.12)',
+          },
+          animation: {
+            'fade-up': 'fadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards',
+            'fade-up-delay': 'fadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.12s forwards',
+            'blob': 'blob 12s ease-in-out infinite',
+          },
+          keyframes: {
+            fadeUp: {
+              '0%': { opacity: '0', transform: 'translateY(18px)' },
+              '100%': { opacity: '1', transform: 'translateY(0)' },
+            },
+            blob: {
+              '0%, 100%': { transform: 'translate(0, 0) scale(1)' },
+              '33%': { transform: 'translate(24px, -16px) scale(1.05)' },
+              '66%': { transform: 'translate(-12px, 12px) scale(0.97)' },
+            },
+          },
+        }
+      }
+    }
+  </script>
+  <style>
+    .opacity-0-animate { opacity: 0; }
+    @media (prefers-reduced-motion: reduce) {
+      .animate-fade-up,
+      .animate-fade-up-delay,
+      .animate-blob {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+      }
+      .transition-all,
+      .duration-300 {
+        transition: none !important;
+      }
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { border-top: none !important; background: #fff !important; }
+      .rounded-xl, .rounded-2xl, .rounded-3xl { break-inside: avoid; }
+      .md\:flex-row { flex-direction: row !important; }
+      .md\:hidden { display: none !important; }
+      .hidden.md\:block { display: block !important; }
+      .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+      .hero-print {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        box-shadow: none !important;
+        border: 1px solid #e2e8f0 !important;
+      }
+      .hero-print .hero-gradient-text {
+        -webkit-background-clip: initial !important;
+        background-clip: initial !important;
+        color: #4f46e5 !important;
+        -webkit-text-fill-color: #4f46e5 !important;
+        background: none !important;
+      }
+      .hero-print .hero-muted { color: #475569 !important; }
+      .hero-print .hero-badge { background: #eef2ff !important; color: #3730a3 !important; border-color: #c7d2fe !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-b from-slate-100 via-white to-indigo-50/40 text-slate-600 antialiased leading-relaxed">
+  <div class="no-print max-w-3xl mx-auto px-5 pt-4 flex justify-end">
+    <button type="button" onclick="window.print()" aria-label="このページを印刷" class="group flex items-center gap-2 min-h-[44px] px-4 py-2 text-sm font-medium text-slate-600 hover:text-indigo-600 transition-colors cursor-pointer rounded-xl bg-white/90 border border-slate-200/80 shadow-sm hover:shadow-md hover:border-indigo-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
+      <i aria-hidden="true" data-lucide="printer" class="w-4 h-4 shrink-0 group-hover:text-indigo-500 transition-colors"></i>
+      印刷
+    </button>
+  </div>
+  <main class="max-w-3xl mx-auto px-5 pb-12 md:pb-16 pt-2 md:pt-4">
+<!-- CONTENT_START -->
+
+<header class="relative mb-10 md:mb-12 overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-slate-950 via-indigo-950 to-violet-950 px-6 py-12 md:px-10 md:py-14 shadow-2xl shadow-indigo-950/40 hero-print">
+  <div class="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-cyan-500/25 blur-3xl animate-blob" aria-hidden="true"></div>
+  <div class="pointer-events-none absolute -bottom-20 -left-16 h-64 w-64 rounded-full bg-violet-500/30 blur-3xl animate-blob" style="animation-delay: -4s;" aria-hidden="true"></div>
+  <div class="pointer-events-none absolute top-1/2 left-1/2 h-48 w-48 -translate-x-1/2 -translate-y-1/2 rounded-full bg-indigo-400/10 blur-2xl" aria-hidden="true"></div>
+
+  <div class="relative text-center">
+    <div class="hero-badge inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-cyan-100/95 backdrop-blur-md opacity-0-animate animate-fade-up mb-7 shadow-lg shadow-black/10">
+      <i aria-hidden="true" data-lucide="zap" class="w-4 h-4 text-amber-300"></i>
+      <span class="font-display tracking-wide">ワークフロー自動化</span>
+    </div>
+    <h1 class="font-display font-extrabold text-3xl md:text-[2.35rem] leading-[1.15] text-white tracking-tight opacity-0-animate animate-fade-up-delay mb-6">
+      勤怠リマインド<br class="sm:hidden">
+      <span class="hero-gradient-text mt-1 block sm:inline sm:mt-0 bg-gradient-to-r from-cyan-300 via-white to-amber-200 bg-clip-text text-transparent">19時·21時 · GitHub Actionsで自動送信</span>
+    </h1>
+    <p class="hero-muted text-base md:text-lg text-slate-300/95 max-w-xl mx-auto leading-relaxed opacity-0-animate animate-fade-up-delay" style="animation-delay: 0.22s;">
+      <strong class="text-white font-semibold">仕組みが背中を押す。</strong><strong class="text-white font-semibold">平日19時前後</strong>と<strong class="text-white font-semibold">21時前後</strong>、いずれも <strong class="text-white font-semibold">GitHub Actions</strong> が <strong class="text-white font-semibold">Resend</strong> でメールを出します（端末のショートカットは不要）。
+    </p>
+    <p class="hero-muted mt-4 text-sm text-slate-400 max-w-lg mx-auto leading-relaxed opacity-0-animate animate-fade-up-delay" style="animation-delay: 0.32s;">
+      GitHub の <strong class="text-slate-300">schedule</strong> は混雑で<strong class="text-slate-300">数十分ずれる</strong>ことがあります。勤怠の保存とは連動しないので、夜の文面はセルフチェック前提です。
+    </p>
+  </div>
+</header>
+
+<section class="relative mb-10 rounded-3xl border border-slate-200/80 bg-white/90 p-6 md:p-10 shadow-card backdrop-blur-sm ring-1 ring-slate-100" aria-labelledby="summary-heading">
+  <div class="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-indigo-300/60 to-transparent" aria-hidden="true"></div>
+  <h2 id="summary-heading" class="sr-only">体験の一本道と確認のポイント</h2>
+  <div class="text-center mb-10">
+    <p class="font-display text-xl md:text-2xl font-extrabold text-slate-900 mb-3 leading-snug">
+      ひとことで言うと、<span class="bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">「19時・GitHubで催促 → 入力 → 21時・GitHubで確認メール」</span>
+    </p>
+    <p class="text-sm text-slate-600 max-w-2xl mx-auto leading-relaxed">勤怠の実データは勤怠システム側を正とします。<strong class="text-slate-800">19時・21時のメールはどちらも GitHub の定期実行</strong>で届き、勤怠とは<strong class="text-slate-800">非連携</strong>のため入力の有無は自動では分かりません（夜の文面で明示しています）。</p>
+  </div>
+
+  <div class="flex flex-col md:flex-row items-stretch justify-center gap-3 md:gap-2 mb-10">
+    <div class="group flex flex-col items-center text-center p-5 rounded-2xl bg-gradient-to-b from-violet-50 to-white border border-violet-200/80 flex-1 min-w-0 shadow-card hover:shadow-card-hover hover:-translate-y-0.5 transition-all duration-300">
+      <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center mb-3 shadow-lg shadow-violet-500/25 ring-2 ring-white">
+        <i aria-hidden="true" data-lucide="clock" class="w-7 h-7 text-white"></i>
+      </div>
+      <span class="text-[11px] font-bold text-violet-700 tracking-widest uppercase">19時 · Auto</span>
+      <p class="mt-1.5 text-sm font-bold text-slate-900 font-display">GitHub Actions</p>
+      <p class="mt-1 text-xs text-slate-600 leading-snug">平日 · UTC10:00≒JST19時 · morning · 同日スロット1通まで</p>
+    </div>
+    <div class="hidden md:flex items-center justify-center text-indigo-300">
+      <i aria-hidden="true" data-lucide="chevron-right" class="w-6 h-6"></i>
+    </div>
+    <div class="flex md:hidden justify-center text-indigo-300 py-0.5">
+      <i aria-hidden="true" data-lucide="chevron-down" class="w-6 h-6"></i>
+    </div>
+    <div class="group flex flex-col items-center text-center p-5 rounded-2xl bg-gradient-to-b from-sky-50 to-white border border-sky-200/80 flex-1 min-w-0 shadow-card hover:shadow-card-hover hover:-translate-y-0.5 transition-all duration-300">
+      <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center mb-3 shadow-lg shadow-sky-500/25 ring-2 ring-white">
+        <i aria-hidden="true" data-lucide="mail" class="w-7 h-7 text-white"></i>
+      </div>
+      <span class="text-[11px] font-bold text-sky-700 tracking-widest uppercase">Ping</span>
+      <p class="mt-1.5 text-sm font-bold text-slate-900 font-display">メール（入力促し）</p>
+      <p class="mt-1 text-xs text-slate-600 leading-snug">早退・時間・休暇の確認＋URL</p>
+    </div>
+    <div class="hidden md:flex items-center justify-center text-indigo-300">
+      <i aria-hidden="true" data-lucide="chevron-right" class="w-6 h-6"></i>
+    </div>
+    <div class="flex md:hidden justify-center text-indigo-300 py-0.5">
+      <i aria-hidden="true" data-lucide="chevron-down" class="w-6 h-6"></i>
+    </div>
+    <div class="group flex flex-col items-center text-center p-5 rounded-2xl bg-gradient-to-b from-teal-50 to-white border border-teal-200/80 flex-1 min-w-0 shadow-card hover:shadow-card-hover hover:-translate-y-0.5 transition-all duration-300">
+      <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center mb-3 shadow-lg shadow-teal-500/25 ring-2 ring-white">
+        <i aria-hidden="true" data-lucide="edit-3" class="w-7 h-7 text-white"></i>
+      </div>
+      <span class="text-[11px] font-bold text-teal-800 tracking-widest uppercase">You</span>
+      <p class="mt-1.5 text-sm font-bold text-slate-900 font-display">開いて入力・保存</p>
+      <p class="mt-1 text-xs text-slate-600 leading-snug">開始・終了・休憩</p>
+    </div>
+    <div class="hidden md:flex items-center justify-center text-indigo-300">
+      <i aria-hidden="true" data-lucide="chevron-right" class="w-6 h-6"></i>
+    </div>
+    <div class="flex md:hidden justify-center text-indigo-300 py-0.5">
+      <i aria-hidden="true" data-lucide="chevron-down" class="w-6 h-6"></i>
+    </div>
+    <div class="group flex flex-col items-center text-center p-5 rounded-2xl bg-gradient-to-b from-amber-50 via-orange-50/50 to-white border-2 border-amber-400/70 flex-1 min-w-0 shadow-card hover:shadow-card-hover hover:-translate-y-0.5 transition-all duration-300 ring-amber-200/50 ring-2">
+      <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center mb-3 shadow-lg shadow-amber-500/30 ring-2 ring-white">
+        <i aria-hidden="true" data-lucide="mail-check" class="w-7 h-7 text-white"></i>
+      </div>
+      <span class="text-[11px] font-bold text-amber-900 tracking-widest uppercase">21時 · Auto</span>
+      <p class="mt-1.5 text-sm font-bold text-slate-900 font-display">GitHub Actions</p>
+      <p class="mt-1 text-xs text-slate-600 leading-snug">入力確認メール（非連携）</p>
+    </div>
+  </div>
+
+  <div class="flex flex-wrap justify-center gap-2.5">
+    <span class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50/90 px-4 py-2 text-xs font-medium text-slate-700 shadow-sm">
+      <i aria-hidden="true" data-lucide="shield-check" class="w-4 h-4 text-indigo-600"></i>
+      19時・21時ともGitHubでスロットごとに日1通まで、など
+    </span>
+    <span class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50/90 px-4 py-2 text-xs font-medium text-slate-700 shadow-sm">
+      <i aria-hidden="true" data-lucide="database" class="w-4 h-4 text-teal-600"></i>
+      実績の正は勤怠システム側
+    </span>
+    <span class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50/90 px-4 py-2 text-xs font-medium text-slate-700 shadow-sm">
+      <i aria-hidden="true" data-lucide="rotate-ccw" class="w-4 h-4 text-amber-600"></i>
+      連投しないルールを先に決める
+    </span>
+  </div>
+</section>
+
+<p class="text-center text-slate-500 mb-12 md:mb-14 text-sm font-medium">
+  下の「4つのステップ」で画面イメージまで。そのあと設計の4枠とサービス例です。
+</p>
+
+<section class="mb-12 md:mb-14" aria-labelledby="steps-heading">
+  <div class="flex items-end gap-3 mb-5">
+    <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-500/25">
+      <i aria-hidden="true" data-lucide="list-ordered" class="w-5 h-5"></i>
+    </div>
+    <div>
+      <h2 id="steps-heading" class="font-display text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">完成までの4ステップ</h2>
+      <p class="text-xs font-semibold text-indigo-600 uppercase tracking-wider mt-0.5">Story flow</p>
+    </div>
+  </div>
+  <p class="text-sm text-slate-600 mb-8 leading-relaxed pl-0 md:pl-14 border-l-0 md:border-l-2 md:border-indigo-100 md:ml-[22px] md:pl-6">
+    ここからの番号は<strong class="text-slate-800">ストーリーの順番</strong>です。<strong class="text-slate-800">19時</strong>も<strong class="text-slate-800">21時</strong>も<strong class="text-slate-800">GitHub Actions の schedule</strong>で <code class="text-xs bg-slate-100 px-1.5 py-0.5 rounded-md ring-1 ring-slate-200/80 font-mono">send-resend.sh</code>（<strong class="text-slate-800">morning</strong> / <strong class="text-slate-800">evening</strong>）から Resend で送ります。スロットごとにキャッシュで<strong class="text-slate-800">その UTC 日は1通まで</strong>です。
+  </p>
+
+  <div class="space-y-5">
+    <div class="rounded-2xl border border-violet-200/90 bg-gradient-to-br from-violet-50/90 to-white p-6 flex gap-5 shadow-card ring-1 ring-violet-100/50">
+      <span class="shrink-0 w-11 h-11 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600 text-white text-sm font-black flex items-center justify-center font-display shadow-md shadow-violet-500/30">1</span>
+      <div class="min-w-0 pt-0.5">
+        <h3 class="font-display font-bold text-slate-900 text-lg">トリガー（2本の schedule）</h3>
+        <p class="text-sm mt-2 text-slate-700 leading-relaxed"><strong class="text-slate-900">19時前後:</strong> <strong class="text-slate-900">GitHub Actions</strong> の <code class="text-xs bg-white px-1.5 py-0.5 rounded-md ring-1 ring-slate-200 font-mono">schedule</code>（平日 JST 19時前後・UTC 10:00）。<strong class="text-slate-900">morning</strong> 文面。キャッシュで<strong class="text-slate-900">その UTC 日は1通まで</strong>。</p>
+        <p class="text-sm mt-2 text-slate-700 leading-relaxed"><strong class="text-slate-900">21時前後:</strong> 同じく <code class="text-xs bg-white px-1.5 py-0.5 rounded-md ring-1 ring-slate-200 font-mono">schedule</code>（平日 JST 21時前後・UTC 12:00）。<strong class="text-slate-900">evening</strong> 文面。別キャッシュで<strong class="text-slate-900">その UTC 日は1通まで</strong>。</p>
+      </div>
+    </div>
+    <div class="rounded-2xl border border-sky-200/90 bg-gradient-to-br from-sky-50/90 to-white p-6 flex gap-5 shadow-card ring-1 ring-sky-100/50">
+      <span class="shrink-0 w-11 h-11 rounded-xl bg-gradient-to-br from-sky-500 to-blue-600 text-white text-sm font-black flex items-center justify-center font-display shadow-md shadow-sky-500/30">2</span>
+      <div class="min-w-0 pt-0.5 w-full">
+        <h3 class="font-display font-bold text-slate-900 text-lg">届くメール（19時・GitHub から）</h3>
+        <p class="text-xs text-sky-900/85 mb-4 mt-1 font-medium">件名・URL は架空の例です。このページを開いただけでは送信されません。実機は <code class="bg-white px-1.5 py-0.5 rounded-md ring-1 ring-sky-200 font-mono text-[11px]">send-resend.sh</code> の <strong class="text-sky-950">morning</strong> と同期しています。</p>
+        <div class="rounded-xl border border-slate-200/90 bg-white p-5 shadow-inner ring-1 ring-slate-100">
+          <div class="flex items-center gap-2 border-b border-slate-100 pb-3 mb-4">
+            <div class="flex gap-1.5">
+              <span class="w-3 h-3 rounded-full bg-red-400 shadow-sm"></span>
+              <span class="w-3 h-3 rounded-full bg-amber-400 shadow-sm"></span>
+              <span class="w-3 h-3 rounded-full bg-emerald-400 shadow-sm"></span>
+            </div>
+            <span class="text-xs text-slate-500 font-semibold tracking-wide">受信箱 · メール</span>
+          </div>
+          <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">件名</p>
+          <p class="text-sm font-bold text-slate-900 font-mono mt-1">【勤怠】本日の勤怠入力</p>
+          <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mt-4">本文の要旨</p>
+          <div class="text-sm text-slate-700 mt-2 leading-relaxed space-y-2">
+            <p>本日分の勤怠入力をお願いします。</p>
+            <p>早退していないか、開始・終了・休憩が実際の勤務と一致しているかご確認ください。（早退・残業・休憩変更があれば修正してください）</p>
+            <p>休暇を取得している場合は、勤怠に休暇が正しく入っているかもご確認ください。</p>
+            <p>下の URL から開いてください。</p>
+          </div>
+          <p class="mt-3 text-xs font-mono text-indigo-600 font-medium break-all">https://勤怠.example/…</p>
+        </div>
+        <p class="mt-4 text-center text-sm font-bold text-sky-950 border-t border-sky-200/80 pt-4">平日19時前後 · <span class="text-indigo-700">GitHub Actions</span> が自動 · 最大1通（morning・キャッシュで抑止）</p>
+      </div>
+    </div>
+    <div class="rounded-2xl border border-teal-200/90 bg-gradient-to-br from-teal-50/90 to-white p-6 flex gap-5 shadow-card ring-1 ring-teal-100/50">
+      <span class="shrink-0 w-11 h-11 rounded-xl bg-gradient-to-br from-teal-500 to-emerald-600 text-white text-sm font-black flex items-center justify-center font-display shadow-md shadow-teal-500/30">3</span>
+      <div class="min-w-0 pt-0.5">
+        <h3 class="font-display font-bold text-slate-900 text-lg">あなたの作業</h3>
+        <p class="text-sm mt-2 text-slate-700 leading-relaxed">URLを開く → 開始・終了と休憩を入力 → <strong class="text-teal-800">保存／確定</strong>。ここがゴールラインです。</p>
+      </div>
+    </div>
+    <div class="rounded-2xl border-2 border-amber-400/80 bg-gradient-to-br from-amber-50 via-orange-50/40 to-white p-6 flex gap-5 shadow-card shadow-amber-900/10 ring-amber-200/60 ring-2">
+      <span class="shrink-0 w-11 h-11 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white text-sm font-black flex items-center justify-center font-display shadow-md shadow-amber-500/35">4</span>
+      <div class="min-w-0 w-full pt-0.5">
+        <h3 class="font-display font-bold text-amber-950 text-lg">21時 · 入力確認メール（プレビュー）</h3>
+        <p class="text-xs text-amber-900/85 mb-4 mt-1 font-medium">保存連動の完了メールの代わり。勤怠システムとは非連携の架空例です。</p>
+        <div class="rounded-xl border border-slate-200/90 bg-white p-5 shadow-inner ring-1 ring-slate-100">
+          <div class="flex items-center gap-2 border-b border-slate-100 pb-3 mb-4">
+            <div class="flex gap-1.5">
+              <span class="w-3 h-3 rounded-full bg-red-400 shadow-sm"></span>
+              <span class="w-3 h-3 rounded-full bg-amber-400 shadow-sm"></span>
+              <span class="w-3 h-3 rounded-full bg-emerald-400 shadow-sm"></span>
+            </div>
+            <span class="text-xs text-slate-500 font-semibold tracking-wide">受信箱 · メール</span>
+          </div>
+          <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">件名</p>
+          <p class="text-sm font-bold text-slate-900 font-mono mt-1">【勤怠】本日の入力確認（21時）</p>
+          <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mt-4">本文の要旨</p>
+          <div class="text-sm text-slate-700 mt-2 leading-relaxed space-y-2">
+            <p>本日の勤怠は、すでに入力済みですか。未入力の場合は下の URL から入力してください。</p>
+            <p>開始・終了・休憩が実際の勤務と一致しているか、もう一度だけご確認ください。（早退・残業・休憩変更があれば修正してください）</p>
+            <p>休暇を取得している場合は、勤怠に休暇が正しく入っているかもご確認ください。</p>
+            <p class="text-xs text-slate-600 bg-slate-50 rounded-lg px-3 py-2 border border-slate-100">※このメールは勤怠システムと連携しておらず、入力の有無を自動では検知していません。</p>
+          </div>
+          <p class="mt-3 text-xs font-mono text-indigo-600 font-medium break-all">https://勤怠.example/…</p>
+        </div>
+        <p class="mt-4 text-center text-sm font-bold text-amber-950 border-t border-amber-300/80 pt-4">平日21時前後 · <span class="text-indigo-700">GitHub Actions</span> が自動 · 最大1通（キャッシュで抑止）</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="mb-12 md:mb-14 rounded-3xl border border-indigo-200/70 bg-gradient-to-br from-indigo-50/95 via-white to-sky-50/40 p-6 md:p-9 shadow-card ring-1 ring-indigo-100/80 relative overflow-hidden" aria-labelledby="frame-heading">
+  <div class="pointer-events-none absolute top-0 right-0 w-40 h-40 bg-gradient-to-bl from-indigo-200/40 to-transparent rounded-bl-full" aria-hidden="true"></div>
+  <h2 id="frame-heading" class="relative font-display text-xl md:text-2xl font-extrabold text-indigo-950 mb-2 flex items-center gap-3">
+    <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-lg shadow-indigo-500/25">
+      <i aria-hidden="true" data-lucide="layout-grid" class="w-5 h-5"></i>
+    </span>
+    設計フレーム（4つの決めごと）
+  </h2>
+  <p class="relative text-sm text-slate-700 mb-8 leading-relaxed max-w-2xl">
+    自動化を組むとき、次の4つを先に決めると迷子になりにくい、という<span class="font-semibold text-slate-900">見取り図</span>です。カードの番号（1〜4）は<strong class="text-slate-900">設計の4枠</strong>であり、上の「完成までの4ステップ」とは別の整理です。
+  </p>
+  <div class="relative grid sm:grid-cols-2 gap-4">
+    <div class="rounded-2xl bg-white/95 border border-indigo-100/90 p-5 shadow-card hover:shadow-card-hover transition-shadow duration-300">
+      <div class="flex items-start gap-4">
+        <span class="shrink-0 w-9 h-9 rounded-lg bg-gradient-to-br from-indigo-600 to-violet-600 text-white text-sm font-black flex items-center justify-center font-display shadow-md">1</span>
+        <div>
+          <h3 class="font-display font-bold text-indigo-950">トリガー</h3>
+          <p class="text-[11px] font-bold text-indigo-600 uppercase tracking-wider mt-0.5">いつ動くか</p>
+          <p class="text-sm text-slate-700 mt-3 leading-relaxed"><strong class="text-slate-900">19時側:</strong> 平日・クラウドの <strong class="text-slate-900">定期実行</strong>（UTC 10:00 ≒ JST 19時）。<strong class="text-slate-900">21時側:</strong> 別の cron（UTC 12:00 ≒ JST 21時）。きっちりの時刻が必要なら端末通知と併用してもよいです。</p>
+        </div>
+      </div>
+    </div>
+    <div class="rounded-2xl bg-white/95 border border-indigo-100/90 p-5 shadow-card hover:shadow-card-hover transition-shadow duration-300">
+      <div class="flex items-start gap-4">
+        <span class="shrink-0 w-9 h-9 rounded-lg bg-gradient-to-br from-indigo-600 to-violet-600 text-white text-sm font-black flex items-center justify-center font-display shadow-md">2</span>
+        <div>
+          <h3 class="font-display font-bold text-indigo-950">ソース元</h3>
+          <p class="text-[11px] font-bold text-indigo-600 uppercase tracking-wider mt-0.5">何を正とするか</p>
+          <p class="text-sm text-slate-700 mt-3 leading-relaxed">勤怠URL・件名・送信先は<strong class="text-slate-900">Git の Secrets / variables</strong>。「今日このスロットで送ったか」は<strong class="text-slate-900">Actions のキャッシュ</strong>（morning / evening で別キー）。<strong class="text-slate-900">実績は勤怠システムが正</strong>。</p>
+        </div>
+      </div>
+    </div>
+    <div class="rounded-2xl bg-white/95 border border-indigo-100/90 p-5 shadow-card hover:shadow-card-hover transition-shadow duration-300">
+      <div class="flex items-start gap-4">
+        <span class="shrink-0 w-9 h-9 rounded-lg bg-gradient-to-br from-indigo-600 to-violet-600 text-white text-sm font-black flex items-center justify-center font-display shadow-md">3</span>
+        <div>
+          <h3 class="font-display font-bold text-indigo-950">処理する場所</h3>
+          <p class="text-[11px] font-bold text-indigo-600 uppercase tracking-wider mt-0.5">どこで送るか</p>
+          <p class="text-sm text-slate-700 mt-3 leading-relaxed"><strong class="text-slate-900">19時・21時とも:</strong> GitHub Actions が <code class="text-xs bg-slate-100 px-1.5 py-0.5 rounded-md ring-1 ring-slate-200 font-mono">send-resend.sh</code>（morning / evening）で Resend 送信。勤怠<strong class="text-slate-900">非連携</strong>は<strong class="text-slate-900">夜の文面</strong>で明示。<strong class="text-slate-900">連投しない</strong>。</p>
+        </div>
+      </div>
+    </div>
+    <div class="rounded-2xl bg-white/95 border border-indigo-100/90 p-5 shadow-card hover:shadow-card-hover transition-shadow duration-300">
+      <div class="flex items-start gap-4">
+        <span class="shrink-0 w-9 h-9 rounded-lg bg-gradient-to-br from-indigo-600 to-violet-600 text-white text-sm font-black flex items-center justify-center font-display shadow-md">4</span>
+        <div>
+          <h3 class="font-display font-bold text-indigo-950">届ける先</h3>
+          <p class="text-[11px] font-bold text-indigo-600 uppercase tracking-wider mt-0.5">誰に届けるか</p>
+          <p class="text-sm text-slate-700 mt-3 leading-relaxed">自分のメール（To のみ）など。将来は上司共有用のチャネルを<strong class="text-slate-900">追加</strong>。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="relative mt-6 rounded-2xl border border-dashed border-indigo-300/70 bg-white/70 backdrop-blur-sm p-5 text-xs text-slate-600 leading-relaxed">
+    <p><span class="font-bold text-indigo-900">実装メモ:</span> GitHub の <strong class="text-slate-800">schedule</strong> は負荷により<strong class="text-slate-800">数十分遅れる</strong>ことがあります。cron を変えたら <code class="rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] ring-1 ring-slate-200">kintai-reminder.yml</code> のジョブ条件（<code class="rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] ring-1 ring-slate-200">github.event.schedule</code>）も同じ式に揃えます。</p>
+    <p class="mt-3"><strong class="text-indigo-900">別案:</strong> 19時だけ端末通知にしたい場合は、GitHub の朝 cron を外し、ショートカットの時刻オートメーション等で <code class="rounded-md bg-slate-100 px-1 font-mono text-[11px]">morning</code> 文面を参考にしてください。
+      <a class="text-indigo-700 font-semibold underline decoration-indigo-200 underline-offset-2 hover:text-indigo-900" href="https://support.apple.com/guide/shortcuts/welcome/ios" target="_blank" rel="noopener noreferrer">Apple ショートカット（公式）</a>
+    </p>
+  </div>
+</section>
+
+<section class="mb-8 rounded-3xl border border-emerald-200/70 bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/40 p-6 md:p-9 shadow-card ring-1 ring-emerald-100/80" aria-labelledby="stack-heading">
+  <h2 id="stack-heading" class="font-display text-xl md:text-2xl font-extrabold text-emerald-950 mb-2 flex items-center gap-3">
+    <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/25">
+      <i aria-hidden="true" data-lucide="server" class="w-5 h-5"></i>
+    </span>
+    選んだサービス構成（完成図用の例）
+  </h2>
+  <p class="text-sm text-slate-700 mb-6 leading-relaxed max-w-2xl">
+    上の4枠に、講義向けの<strong class="text-slate-900">具体サービス</strong>を当てはめた例です。<strong class="text-slate-900">19時・21時とも GitHub Actions の schedule（2本）</strong>＋ Resend です。
+  </p>
+  <div class="overflow-x-auto rounded-2xl border border-emerald-200/80 bg-white shadow-inner ring-1 ring-emerald-100/50">
+    <table class="w-full text-sm text-left">
+      <caption class="sr-only">4つのパーツごとに選んだサービス</caption>
+      <thead>
+        <tr class="border-b border-emerald-200 bg-gradient-to-r from-emerald-600 to-teal-600 text-white">
+          <th scope="col" class="px-5 py-3.5 font-display font-bold whitespace-nowrap">パーツ</th>
+          <th scope="col" class="px-5 py-3.5 font-display font-bold">採用するサービス</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-emerald-100">
+        <tr class="hover:bg-emerald-50/40 transition-colors">
+          <th scope="row" class="px-5 py-4 align-top font-semibold text-slate-900 whitespace-nowrap bg-emerald-50/30">トリガー</th>
+          <td class="px-5 py-4 text-slate-700 leading-relaxed"><strong class="text-emerald-800">GitHub Actions</strong>（19時・21時の2本の <code class="text-xs bg-emerald-50 px-1.5 py-0.5 rounded-md font-mono text-emerald-900 ring-1 ring-emerald-200">schedule</code>）</td>
+        </tr>
+        <tr class="hover:bg-emerald-50/40 transition-colors">
+          <th scope="row" class="px-5 py-4 align-top font-semibold text-slate-900 whitespace-nowrap bg-emerald-50/30">ソース元</th>
+          <td class="px-5 py-4 text-slate-700 leading-relaxed"><strong class="text-emerald-800">Gitリポジトリ</strong>（勤怠URL・件名・送信先は Secrets / variables）。「今日このスロットで送ったか」は <strong class="text-emerald-900">Actions キャッシュ</strong>（<code class="text-xs bg-emerald-50 px-1 rounded-md font-mono ring-1 ring-emerald-200">morning</code> / <code class="text-xs bg-emerald-50 px-1 rounded-md font-mono ring-1 ring-emerald-200">evening</code> で別キー）</td>
+        </tr>
+        <tr class="hover:bg-emerald-50/40 transition-colors">
+          <th scope="row" class="px-5 py-4 align-top font-semibold text-slate-900 whitespace-nowrap bg-emerald-50/30">処理する場所</th>
+          <td class="px-5 py-4 text-slate-700 leading-relaxed"><strong class="text-emerald-800">GitHub Actions</strong>（19時・21時とも <code class="text-xs bg-emerald-50 px-1.5 py-0.5 rounded-md font-mono text-emerald-900 ring-1 ring-emerald-200">send-resend.sh</code> → Resend。ジョブは <code class="text-xs bg-emerald-50 px-1.5 py-0.5 rounded-md font-mono text-emerald-900 ring-1 ring-emerald-200">remind-morning</code> / <code class="text-xs bg-emerald-50 px-1.5 py-0.5 rounded-md font-mono text-emerald-900 ring-1 ring-emerald-200">remind-evening</code>）</td>
+        </tr>
+        <tr class="hover:bg-emerald-50/40 transition-colors">
+          <th scope="row" class="px-5 py-4 align-top font-semibold text-slate-900 whitespace-nowrap bg-emerald-50/30">届け先</th>
+          <td class="px-5 py-4 text-slate-700 leading-relaxed"><strong class="text-emerald-800">メール</strong>（自分の受信箱へ To のみ。秘密情報は Repository secrets）</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="mt-3 text-xs text-slate-500 md:hidden">表がはみ出す場合は横にスクロールできます。</p>
+</section>
+
+<div class="rounded-2xl border border-slate-200/90 bg-gradient-to-br from-slate-50 to-white px-5 py-6 text-center shadow-card ring-1 ring-slate-100">
+  <p class="text-xs text-slate-600 leading-relaxed">
+    このページは表示用の図解です。ブラウザで開いただけではメールは送信されません。<strong class="text-slate-800">19時・21時とも GitHub Actions が自動で Resend 送信</strong>する構成です（時刻は schedule の目安でずれることがあります）。<br class="hidden sm:inline">
+    実装は <code class="text-[11px] bg-white px-1.5 py-0.5 rounded-md ring-1 ring-slate-200 text-slate-800 font-mono">ops/kintai-reminder/README.md</code> と <code class="text-[11px] bg-white px-1.5 py-0.5 rounded-md ring-1 ring-slate-200 text-slate-800 font-mono">kintai-reminder.yml</code> を参照。
+  </p>
+  <p class="text-xs text-slate-400 mt-3">
+    元モック:
+    <a class="text-indigo-600 font-semibold underline decoration-indigo-200 underline-offset-2 hover:text-indigo-800" href="https://diagram-kintai-kinrou-mock.surge.sh/" target="_blank" rel="noopener noreferrer">diagram-kintai-kinrou-mock.surge.sh</a>
+  </p>
+</div>
+
+<!-- CONTENT_END -->
+  </main>
+  <footer class="max-w-3xl mx-auto px-5 pb-10 pt-8 border-t border-slate-200/60">
+    <p class="text-xs text-slate-400 text-center font-medium">AI-Driven School の図解ツールで作成</p>
+  </footer>
+  <script src="https://unpkg.com/lucide@0.462.0/dist/umd/lucide.min.js"></script>
+  <script>lucide.createIcons();</script>
+</body>
+</html>

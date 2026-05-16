@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+  <meta name="googlebot" content="noindex, nofollow">
+  <meta property="og:title" content="部品が見つからないときの判断フロー">
+  <meta property="og:description" content="2段階確認を終えたら、迷わず事務所へ">
+  <meta property="og:type" content="article">
+  <title>部品が見つからないときの判断フロー</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23FFFFFF'/><rect x='8' y='8' width='84' height='84' rx='14' fill='none' stroke='%233B82F6' stroke-width='4'/><circle cx='32' cy='40' r='10' fill='%233B82F6' opacity='0.8'/><circle cx='68' cy='40' r='10' fill='%2360A5FA' opacity='0.8'/><rect x='25' y='62' width='50' height='6' rx='3' fill='%2394A3B8' opacity='0.6'/><rect x='30' y='74' width='40' height='6' rx='3' fill='%2394A3B8' opacity='0.3'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ads: {
+              bg: '#FFFFFF',
+              surface: '#F8FAFC',
+              hover: '#F1F5F9',
+              border: '#E2E8F0',
+              accent: '#3B82F6',
+              'accent-light': '#2563EB',
+              text: '#1E293B',
+              muted: '#64748B',
+              dim: '#94A3B8',
+              positive: '#10B981',
+              negative: '#EF4444',
+              warning: '#F59E0B',
+            }
+          },
+          fontFamily: {
+            sans: ['"Noto Sans JP"', '"Hiragino Sans"', '"Hiragino Kaku Gothic ProN"', '"Yu Gothic UI"', '"Meiryo"', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      body { border-top: none !important; }
+      .rounded-xl { break-inside: avoid; }
+      .md\:flex-row { flex-direction: row !important; }
+      .md\:hidden { display: none !important; }
+      .hidden.md\:block { display: block !important; }
+      .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+      .sm\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+      .md\:mb-20 { margin-bottom: 5rem !important; }
+      .md\:py-16 { padding-top: 4rem !important; padding-bottom: 4rem !important; }
+      .bg-clip-text.text-transparent {
+        -webkit-background-clip: initial !important;
+        background-clip: initial !important;
+        color: #2563EB !important;
+        -webkit-text-fill-color: #2563EB !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-ads-bg text-slate-600 antialiased leading-relaxed border-t-4 border-ads-accent">
+  <div class="no-print max-w-3xl mx-auto px-5 pt-2 flex justify-end">
+    <button onclick="window.print()" class="flex items-center gap-1.5 text-xs text-ads-dim hover:text-ads-accent transition-colors cursor-pointer">
+      <i data-lucide="download" class="w-3.5 h-3.5"></i>
+      PDF
+    </button>
+  </div>
+  <main class="max-w-3xl mx-auto px-5 py-10 md:py-16">
+
+    <!-- ヒーローセクション -->
+    <section class="mb-14 md:mb-20">
+      <div class="inline-flex items-center gap-1.5 bg-blue-500/10 text-blue-600 px-3 py-1 rounded-full text-xs font-bold mb-5">
+        <i data-lucide="package" class="w-3.5 h-3.5"></i>
+        倉庫作業 / 部品管理
+      </div>
+      <h1 class="text-3xl md:text-4xl font-black text-ads-text leading-tight mb-3">
+        部品が見つからないときの<br>判断フロー
+      </h1>
+      <p class="text-ads-muted text-base mb-10">
+        <strong class="text-ads-text">2段階確認</strong>を終えたら、迷わず事務所へ連絡する
+      </p>
+
+      <!-- 全体像フロー -->
+      <div class="bg-ads-surface border border-ads-border rounded-2xl p-6 mb-6">
+        <p class="text-xs font-bold text-ads-dim mb-4 uppercase tracking-wide">全体の流れ</p>
+        <div class="flex flex-col md:flex-row items-center justify-center gap-2 md:gap-0">
+
+          <!-- STEP 1 -->
+          <div class="flex flex-col items-center w-full md:w-28 p-3">
+            <div class="w-12 h-12 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center mb-2">
+              <i data-lucide="search" class="w-6 h-6 text-blue-600"></i>
+            </div>
+            <div class="font-bold text-ads-text text-sm text-center">WINCSで<br>場所を確認</div>
+          </div>
+
+          <div class="flex items-center justify-center md:w-8 py-1 md:py-0">
+            <i data-lucide="chevron-right" class="w-5 h-5 text-ads-dim hidden md:block"></i>
+            <i data-lucide="chevron-down" class="w-5 h-5 text-ads-dim md:hidden"></i>
+          </div>
+
+          <!-- STEP 2 -->
+          <div class="flex flex-col items-center w-full md:w-28 p-3">
+            <div class="w-12 h-12 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center mb-2">
+              <i data-lucide="map-pin" class="w-6 h-6 text-blue-600"></i>
+            </div>
+            <div class="font-bold text-ads-text text-sm text-center">登録場所へ<br>取りに行く</div>
+          </div>
+
+          <div class="flex items-center justify-center md:w-8 py-1 md:py-0">
+            <i data-lucide="chevron-right" class="w-5 h-5 text-ads-dim hidden md:block"></i>
+            <i data-lucide="chevron-down" class="w-5 h-5 text-ads-dim md:hidden"></i>
+          </div>
+
+          <!-- STEP 3 -->
+          <div class="flex flex-col items-center w-full md:w-28 p-3">
+            <div class="w-12 h-12 rounded-xl bg-red-500/10 border border-red-500/20 flex items-center justify-center mb-2">
+              <i data-lucide="alert-circle" class="w-6 h-6 text-red-500"></i>
+            </div>
+            <div class="font-bold text-red-600 text-sm text-center">部品が<br>ない！</div>
+          </div>
+
+          <div class="flex items-center justify-center md:w-8 py-1 md:py-0">
+            <i data-lucide="chevron-right" class="w-5 h-5 text-ads-dim hidden md:block"></i>
+            <i data-lucide="chevron-down" class="w-5 h-5 text-ads-dim md:hidden"></i>
+          </div>
+
+          <!-- STEP 4 -->
+          <div class="flex flex-col items-center w-full md:w-28 p-3">
+            <div class="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center mb-2">
+              <i data-lucide="layers" class="w-6 h-6 text-amber-600"></i>
+            </div>
+            <div class="font-bold text-ads-text text-sm text-center">2段階<br>確認する</div>
+          </div>
+
+          <div class="flex items-center justify-center md:w-8 py-1 md:py-0">
+            <i data-lucide="chevron-right" class="w-5 h-5 text-ads-dim hidden md:block"></i>
+            <i data-lucide="chevron-down" class="w-5 h-5 text-ads-dim md:hidden"></i>
+          </div>
+
+          <!-- STEP 5 -->
+          <div class="flex flex-col items-center w-full md:w-28 p-3">
+            <div class="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mb-2">
+              <i data-lucide="phone" class="w-6 h-6 text-emerald-600"></i>
+            </div>
+            <div class="font-bold text-ads-text text-sm text-center">即、事務所へ<br>連絡する</div>
+          </div>
+        </div>
+      </div>
+
+      <p class="text-sm text-ads-muted text-center">
+        ここから先で、各ステップの中身を詳しく整理していきます
+      </p>
+    </section>
+
+    <!-- なぜ調べるのか -->
+    <section class="mb-12">
+      <div class="bg-blue-500/5 border border-blue-500/20 rounded-2xl p-6">
+        <div class="flex items-center gap-2 mb-4">
+          <i data-lucide="help-circle" class="w-5 h-5 text-blue-500 flex-shrink-0"></i>
+          <span class="font-bold text-ads-text text-base">なぜ、ちゃんと調べてから報告するのか？</span>
+        </div>
+        <div class="flex flex-col md:flex-row items-center justify-center gap-2 md:gap-0">
+          <div class="flex flex-col items-center w-full md:w-36 text-center px-3 py-2">
+            <i data-lucide="layers" class="w-6 h-6 text-blue-500 mb-2"></i>
+            <div class="text-sm font-bold text-ads-text">2段階確認をして<br>「倉庫にない」を確かめる</div>
+          </div>
+          <div class="flex items-center justify-center md:w-8 py-1 md:py-0">
+            <i data-lucide="chevron-right" class="w-5 h-5 text-blue-400 hidden md:block"></i>
+            <i data-lucide="chevron-down" class="w-5 h-5 text-blue-400 md:hidden"></i>
+          </div>
+          <div class="flex flex-col items-center w-full md:w-36 text-center px-3 py-2">
+            <i data-lucide="phone" class="w-6 h-6 text-blue-500 mb-2"></i>
+            <div class="text-sm font-bold text-ads-text">根拠を持って<br>上司に報告する</div>
+          </div>
+          <div class="flex items-center justify-center md:w-8 py-1 md:py-0">
+            <i data-lucide="chevron-right" class="w-5 h-5 text-blue-400 hidden md:block"></i>
+            <i data-lucide="chevron-down" class="w-5 h-5 text-blue-400 md:hidden"></i>
+          </div>
+          <div class="flex flex-col items-center w-full md:w-36 text-center px-3 py-2">
+            <i data-lucide="refresh-cw" class="w-6 h-6 text-blue-500 mb-2"></i>
+            <div class="text-sm font-bold text-ads-text">上司が手配して<br>部品を調達してもらう</div>
+          </div>
+          <div class="flex items-center justify-center md:w-8 py-1 md:py-0">
+            <i data-lucide="chevron-right" class="w-5 h-5 text-blue-400 hidden md:block"></i>
+            <i data-lucide="chevron-down" class="w-5 h-5 text-blue-400 md:hidden"></i>
+          </div>
+          <div class="flex flex-col items-center w-full md:w-36 text-center px-3 py-2">
+            <i data-lucide="shield-check" class="w-6 h-6 text-emerald-500 mb-2"></i>
+            <div class="text-sm font-bold text-emerald-700">同じ欠品が<br>再発しない</div>
+          </div>
+        </div>
+        <p class="text-sm text-ads-muted mt-4 text-center">
+          報告しなければ上司は動けない。調べずに「ないです」と言うだけでは、手配もされず同じことが繰り返される。
+        </p>
+      </div>
+    </section>
+
+    <!-- 数字カード -->
+    <section class="mb-12">
+      <div class="grid grid-cols-3 gap-3">
+        <div class="bg-red-500/5 border border-red-500/20 rounded-xl p-4 text-center">
+          <div class="text-3xl font-black text-red-500 mb-1">2h</div>
+          <div class="text-xs text-ads-muted leading-snug">手あたり次第に探すと<br>これだけ時間が消える</div>
+        </div>
+        <div class="bg-amber-500/5 border border-amber-500/20 rounded-xl p-4 text-center">
+          <div class="text-3xl font-black text-amber-500 mb-1">2段階</div>
+          <div class="text-xs text-ads-muted leading-snug">確認すべき<br>チェック項目の数</div>
+        </div>
+        <div class="bg-emerald-500/5 border border-emerald-500/20 rounded-xl p-4 text-center">
+          <div class="text-3xl font-black text-emerald-500 mb-1">即</div>
+          <div class="text-xs text-ads-muted leading-snug">確認後に<br>事務所へ連絡するタイミング</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 1: 2段階確認の中身 -->
+    <section class="mb-12">
+      <div class="flex items-center gap-3 mb-6">
+        <div class="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center flex-shrink-0">
+          <i data-lucide="layers" class="w-5 h-5 text-amber-600"></i>
+        </div>
+        <div>
+          <h2 class="text-xl font-black text-ads-text">2段階確認の中身</h2>
+          <p class="text-sm text-ads-muted">これを両方やり切ってから、事務所へ連絡する</p>
+        </div>
+      </div>
+
+      <div class="space-y-4">
+
+        <!-- 確認①: 同日入荷品 -->
+        <div class="bg-ads-surface border border-ads-border rounded-xl p-5">
+          <div class="flex items-start gap-4">
+            <div class="w-10 h-10 rounded-lg bg-blue-500/10 flex items-center justify-center flex-shrink-0">
+              <span class="text-sm font-black text-blue-600">①</span>
+            </div>
+            <div class="flex-1">
+              <h3 class="font-bold text-ads-text text-base mb-1 flex items-center gap-2">
+                <i data-lucide="package-search" class="w-4 h-4 text-blue-500"></i>
+                同日入荷品に紛れ込んでいないか確認する
+              </h3>
+              <p class="text-sm text-ads-muted mb-3">
+                同じ日に入ってきた他の部品と一緒に、別の棚に置かれてしまっている可能性がある。
+              </p>
+              <div class="bg-blue-500/5 border border-blue-500/15 rounded-lg p-3 text-sm text-ads-text space-y-1.5">
+                <div class="flex items-start gap-2">
+                  <i data-lucide="monitor" class="w-4 h-4 text-blue-500 flex-shrink-0 mt-0.5"></i>
+                  <span>WINCSを開き、その日の入荷記録を確認する</span>
+                </div>
+                <div class="flex items-start gap-2">
+                  <i data-lucide="map-pin" class="w-4 h-4 text-blue-500 flex-shrink-0 mt-0.5"></i>
+                  <span>同日入荷の別部品の棚番号を確認して、実際に見に行く</span>
+                </div>
+                <div class="flex items-start gap-2">
+                  <i data-lucide="eye" class="w-4 h-4 text-blue-500 flex-shrink-0 mt-0.5"></i>
+                  <span>探している部品が混じっていないか目で確認する</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 矢印 -->
+        <div class="flex justify-center">
+          <i data-lucide="chevron-down" class="w-5 h-5 text-ads-dim"></i>
+        </div>
+
+        <!-- 確認②: 自動ラック -->
+        <div class="bg-ads-surface border border-ads-border rounded-xl p-5">
+          <div class="flex items-start gap-4">
+            <div class="w-10 h-10 rounded-lg bg-amber-500/10 flex items-center justify-center flex-shrink-0">
+              <span class="text-sm font-black text-amber-600">②</span>
+            </div>
+            <div class="flex-1">
+              <h3 class="font-bold text-ads-text text-base mb-1 flex items-center gap-2">
+                <i data-lucide="server" class="w-4 h-4 text-amber-500"></i>
+                自動ラックに登録されていないか確認する
+              </h3>
+              <p class="text-sm text-ads-muted mb-3">
+                自動ラック（ボタン操作で棚が動くシステム）に入っている場合、WINCSに登録されている。
+                出し入れの操作に<strong class="text-ads-text">約5分</strong>かかる。
+              </p>
+              <div class="bg-amber-500/5 border border-amber-500/15 rounded-lg p-3 text-sm text-ads-text space-y-1.5">
+                <div class="flex items-start gap-2">
+                  <i data-lucide="monitor" class="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5"></i>
+                  <span>WINCSで部品の登録場所を確認する（自動ラックの棚番号になっていないか）</span>
+                </div>
+                <div class="flex items-start gap-2">
+                  <i data-lucide="settings" class="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5"></i>
+                  <span>登録されていたら、自動ラックを操作して中を出す（約5分かかる）</span>
+                </div>
+                <div class="flex items-start gap-2">
+                  <i data-lucide="package" class="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5"></i>
+                  <span>出てきた中に探している部品があるか確認する</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 矢印 -->
+        <div class="flex justify-center">
+          <i data-lucide="chevron-down" class="w-5 h-5 text-ads-dim"></i>
+        </div>
+
+        <!-- 結論 -->
+        <div class="bg-red-500/5 border border-red-500/20 rounded-xl p-5">
+          <div class="flex items-center gap-3">
+            <i data-lucide="phone-call" class="w-6 h-6 text-red-500 flex-shrink-0"></i>
+            <div>
+              <div class="font-bold text-ads-text">①②どちらでも見つからなかった</div>
+              <div class="text-sm text-ads-muted mt-0.5">
+                = <strong class="text-red-600">倉庫内にはない</strong>と判断してよい。自分で探し続けるのをやめて、<strong class="text-red-600">即、事務所へ連絡する</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: 判断フロー -->
+    <section class="mb-12">
+      <div class="flex items-center gap-3 mb-6">
+        <div class="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center flex-shrink-0">
+          <i data-lucide="git-branch" class="w-5 h-5 text-blue-600"></i>
+        </div>
+        <div>
+          <h2 class="text-xl font-black text-ads-text">判断フロー</h2>
+          <p class="text-sm text-ads-muted">どこで何を確認して、どう動くか</p>
+        </div>
+      </div>
+
+      <div class="space-y-3">
+
+        <!-- 開始 -->
+        <div class="flex justify-center">
+          <div class="bg-ads-accent text-white rounded-xl px-6 py-3 text-sm font-bold flex items-center gap-2">
+            <i data-lucide="play" class="w-4 h-4"></i>
+            現場に出す部品の準備を始める
+          </div>
+        </div>
+
+        <div class="flex justify-center">
+          <i data-lucide="chevron-down" class="w-5 h-5 text-ads-dim"></i>
+        </div>
+
+        <!-- ステップ1: WINCS確認 -->
+        <div class="bg-ads-surface border border-ads-border rounded-xl p-4 text-center">
+          <div class="flex items-center justify-center gap-2 mb-1">
+            <i data-lucide="search" class="w-4 h-4 text-blue-500"></i>
+            <span class="font-bold text-ads-text text-sm">WINCSで部品の登録場所を確認する</span>
+          </div>
+          <p class="text-xs text-ads-muted">バーコードをスキャンするか、品番で検索する</p>
+        </div>
+
+        <div class="flex justify-center">
+          <i data-lucide="chevron-down" class="w-5 h-5 text-ads-dim"></i>
+        </div>
+
+        <!-- ステップ2: 登録場所へ行く -->
+        <div class="bg-ads-surface border border-ads-border rounded-xl p-4 text-center">
+          <div class="flex items-center justify-center gap-2 mb-1">
+            <i data-lucide="map-pin" class="w-4 h-4 text-blue-500"></i>
+            <span class="font-bold text-ads-text text-sm">表示された棚番号の場所へ行く</span>
+          </div>
+        </div>
+
+        <div class="flex justify-center">
+          <i data-lucide="chevron-down" class="w-5 h-5 text-ads-dim"></i>
+        </div>
+
+        <!-- 分岐: 部品はあるか -->
+        <div class="bg-slate-100 border border-ads-border rounded-xl p-4 text-center">
+          <div class="flex items-center justify-center gap-2">
+            <i data-lucide="help-circle" class="w-4 h-4 text-slate-500"></i>
+            <span class="font-bold text-slate-700 text-sm">登録場所に部品がある？</span>
+          </div>
+        </div>
+
+        <!-- YES/NO分岐 -->
+        <div class="grid grid-cols-2 gap-3">
+          <!-- YES -->
+          <div class="flex flex-col items-center gap-2">
+            <div class="text-xs font-bold text-emerald-600 bg-emerald-500/10 rounded-full px-3 py-1">YES・ある</div>
+            <div class="bg-emerald-500/5 border border-emerald-500/20 rounded-xl p-4 text-center w-full">
+              <i data-lucide="truck" class="w-5 h-5 text-emerald-600 mx-auto mb-1"></i>
+              <div class="font-bold text-emerald-700 text-sm">パレットに乗せて<br>現場へ運ぶ</div>
+            </div>
+          </div>
+          <!-- NO -->
+          <div class="flex flex-col items-center gap-2">
+            <div class="text-xs font-bold text-red-600 bg-red-500/10 rounded-full px-3 py-1">NO・ない</div>
+            <div class="bg-amber-500/5 border border-amber-500/20 rounded-xl p-4 text-center w-full">
+              <i data-lucide="layers" class="w-5 h-5 text-amber-600 mx-auto mb-1"></i>
+              <div class="font-bold text-amber-700 text-sm">2段階確認へ<br>（次のステップ）</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2段階確認後の分岐 -->
+        <div class="flex justify-end">
+          <div class="w-1/2 flex flex-col items-center gap-2">
+            <div class="flex justify-center">
+              <i data-lucide="chevron-down" class="w-5 h-5 text-ads-dim"></i>
+            </div>
+            <div class="bg-slate-100 border border-ads-border rounded-xl p-4 text-center w-full">
+              <div class="flex items-center justify-center gap-2">
+                <i data-lucide="help-circle" class="w-4 h-4 text-slate-500"></i>
+                <span class="font-bold text-slate-700 text-sm">①②を確認して、見つかった？</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2段階後のYES/NO -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="flex flex-col items-center gap-2">
+            <div class="text-xs font-bold text-emerald-600 bg-emerald-500/10 rounded-full px-3 py-1">YES・見つかった</div>
+            <div class="bg-emerald-500/5 border border-emerald-500/20 rounded-xl p-4 text-center w-full">
+              <i data-lucide="truck" class="w-5 h-5 text-emerald-600 mx-auto mb-1"></i>
+              <div class="font-bold text-emerald-700 text-sm">パレットに乗せて<br>現場へ運ぶ</div>
+            </div>
+          </div>
+          <div class="flex flex-col items-center gap-2">
+            <div class="text-xs font-bold text-red-600 bg-red-500/10 rounded-full px-3 py-1">NO・見つからない</div>
+            <div class="bg-red-500/5 border border-red-500/20 rounded-xl p-4 text-center w-full">
+              <i data-lucide="phone-call" class="w-5 h-5 text-red-500 mx-auto mb-1"></i>
+              <div class="font-bold text-red-600 text-sm">即、事務所へ<br>連絡する</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Before/After -->
+    <section class="mb-12">
+      <div class="flex items-center gap-3 mb-6">
+        <div class="w-10 h-10 rounded-xl bg-slate-100 border border-ads-border flex items-center justify-center flex-shrink-0">
+          <i data-lucide="clock" class="w-5 h-5 text-ads-muted"></i>
+        </div>
+        <div>
+          <h2 class="text-xl font-black text-ads-text">Before / After</h2>
+          <p class="text-sm text-ads-muted">動き方ひとつで、2時間が20分になる</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+        <!-- Before -->
+        <div class="bg-red-500/5 border border-red-500/20 rounded-xl p-6">
+          <div class="inline-flex items-center gap-1.5 bg-red-500/10 text-red-600 px-3 py-1 rounded-full text-xs font-bold mb-5">
+            <i data-lucide="x-circle" class="w-3.5 h-3.5"></i>
+            BEFORE — 手あたり次第に探す
+          </div>
+          <div class="space-y-3">
+            <div class="flex items-start gap-2.5">
+              <div class="w-14 text-[11px] text-red-400 font-medium flex-shrink-0 mt-0.5">0〜30分</div>
+              <div class="text-sm text-slate-700">登録場所の周辺を自分の勘で探し続ける</div>
+            </div>
+            <div class="flex items-start gap-2.5">
+              <div class="w-14 text-[11px] text-red-400 font-medium flex-shrink-0 mt-0.5">30〜60分</div>
+              <div class="text-sm text-slate-700">他の棚も一通り見て回るが見つからない</div>
+            </div>
+            <div class="flex items-start gap-2.5">
+              <div class="w-14 text-[11px] text-red-400 font-medium flex-shrink-0 mt-0.5">60〜120分</div>
+              <div class="text-sm text-slate-700">「まだあるはず」と倉庫内を歩き回り続ける</div>
+            </div>
+            <div class="mt-4 pt-4 border-t border-red-500/20">
+              <div class="flex items-center gap-2 text-red-600 font-bold text-sm">
+                <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                現場への部品供給が2時間以上遅れる
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- After -->
+        <div class="bg-emerald-500/5 border border-emerald-500/20 rounded-xl p-6">
+          <div class="inline-flex items-center gap-1.5 bg-emerald-500/10 text-emerald-600 px-3 py-1 rounded-full text-xs font-bold mb-5">
+            <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+            AFTER — 2段階確認してから事務所へ
+          </div>
+          <div class="space-y-3">
+            <div class="flex items-start gap-2.5">
+              <div class="w-14 text-[11px] text-emerald-600 font-medium flex-shrink-0 mt-0.5">0〜5分</div>
+              <div class="text-sm text-slate-700">WINCSで確認して登録場所へ行く→ない</div>
+            </div>
+            <div class="flex items-start gap-2.5">
+              <div class="w-14 text-[11px] text-emerald-600 font-medium flex-shrink-0 mt-0.5">5〜15分</div>
+              <div class="text-sm text-slate-700">①同日入荷品を確認、②自動ラックを確認（約5分）</div>
+            </div>
+            <div class="flex items-start gap-2.5">
+              <div class="w-14 text-[11px] text-emerald-600 font-medium flex-shrink-0 mt-0.5">15〜20分</div>
+              <div class="text-sm text-slate-700">見つからない → 即、事務所に連絡して調べてもらう</div>
+            </div>
+            <div class="mt-4 pt-4 border-t border-emerald-500/20">
+              <div class="flex items-center gap-2 text-emerald-600 font-bold text-sm">
+                <i data-lucide="check-circle" class="w-4 h-4"></i>
+                早期に動いて現場への影響を最小限にできる
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: 事務所への報告4点セット -->
+    <section class="mb-12">
+      <div class="flex items-center gap-3 mb-6">
+        <div class="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center flex-shrink-0">
+          <i data-lucide="clipboard-list" class="w-5 h-5 text-emerald-600"></i>
+        </div>
+        <div>
+          <h2 class="text-xl font-black text-ads-text">事務所に伝える4点セット</h2>
+          <p class="text-sm text-ads-muted">これを伝えると、事務所がすぐに動ける</p>
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <div class="flex gap-4 bg-white border border-ads-border rounded-xl p-5">
+          <div class="w-10 h-10 rounded-lg bg-blue-500/10 flex items-center justify-center flex-shrink-0">
+            <span class="text-sm font-black text-blue-600">1</span>
+          </div>
+          <div>
+            <h4 class="font-bold text-ads-text text-sm mb-1 flex items-center gap-1.5">
+              <i data-lucide="package" class="w-3.5 h-3.5 text-blue-500"></i>
+              部品名（何が）
+            </h4>
+            <p class="text-sm text-ads-muted">品番・品名をそのまま伝える</p>
+          </div>
+        </div>
+
+        <div class="flex gap-4 bg-white border border-ads-border rounded-xl p-5">
+          <div class="w-10 h-10 rounded-lg bg-blue-500/10 flex items-center justify-center flex-shrink-0">
+            <span class="text-sm font-black text-blue-600">2</span>
+          </div>
+          <div>
+            <h4 class="font-bold text-ads-text text-sm mb-1 flex items-center gap-1.5">
+              <i data-lucide="map-pin" class="w-3.5 h-3.5 text-blue-500"></i>
+              WINCSの登録場所（どこにあるはずか）
+            </h4>
+            <p class="text-sm text-ads-muted">棚番号をそのまま伝える</p>
+          </div>
+        </div>
+
+        <div class="flex gap-4 bg-white border border-ads-border rounded-xl p-5">
+          <div class="w-10 h-10 rounded-lg bg-blue-500/10 flex items-center justify-center flex-shrink-0">
+            <span class="text-sm font-black text-blue-600">3</span>
+          </div>
+          <div>
+            <h4 class="font-bold text-ads-text text-sm mb-1 flex items-center gap-1.5">
+              <i data-lucide="clock" class="w-3.5 h-3.5 text-blue-500"></i>
+              必要な時間（いつまでに現場に出したいか）
+            </h4>
+            <p class="text-sm text-ads-muted">「今日中」「午後〇時までに」など具体的に</p>
+          </div>
+        </div>
+
+        <div class="flex gap-4 bg-white border border-ads-border rounded-xl p-5">
+          <div class="w-10 h-10 rounded-lg bg-blue-500/10 flex items-center justify-center flex-shrink-0">
+            <span class="text-sm font-black text-blue-600">4</span>
+          </div>
+          <div>
+            <h4 class="font-bold text-ads-text text-sm mb-1 flex items-center gap-1.5">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-blue-500"></i>
+              確認済みの範囲（どこまで探したか）
+            </h4>
+            <p class="text-sm text-ads-muted">「登録場所・同日入荷品・自動ラックを確認済み」と伝える</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- まとめ: 覚えておく3つ -->
+    <section class="mb-12">
+      <div class="bg-ads-surface border border-ads-border rounded-2xl p-6">
+        <p class="text-xs font-bold text-ads-dim mb-5 uppercase tracking-wide">まとめ — 覚えておく3つ</p>
+        <div class="space-y-4">
+
+          <div class="flex items-start gap-4">
+            <div class="w-10 h-10 rounded-full bg-ads-accent text-white flex items-center justify-center font-black text-sm flex-shrink-0">01</div>
+            <div>
+              <div class="font-bold text-ads-text mb-0.5">登録場所にない = 倉庫にない（と考えてよい）</div>
+              <div class="text-sm text-ads-muted">2段階確認（同日入荷品・自動ラック）をやり切ったなら、倉庫内を探し続けない</div>
+            </div>
+          </div>
+
+          <div class="flex items-start gap-4">
+            <div class="w-10 h-10 rounded-full bg-ads-accent text-white flex items-center justify-center font-black text-sm flex-shrink-0">02</div>
+            <div>
+              <div class="font-bold text-ads-text mb-0.5">2段階確認したら、即、事務所へ</div>
+              <div class="text-sm text-ads-muted">自分で探し続けるより、早めに事務所を動かすほうが解決が早い</div>
+            </div>
+          </div>
+
+          <div class="flex items-start gap-4">
+            <div class="w-10 h-10 rounded-full bg-ads-accent text-white flex items-center justify-center font-black text-sm flex-shrink-0">03</div>
+            <div>
+              <div class="font-bold text-ads-text mb-0.5">4点を伝える（何が・どこに・いつまで・どこまで確認）</div>
+              <div class="text-sm text-ads-muted">これを伝えると事務所がすぐ動ける。「ないです」だけでは動けない</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+  <footer class="max-w-3xl mx-auto px-5 pb-10 pt-6 border-t border-ads-border/30">
+    <p class="text-xs text-ads-dim text-center">AI-Driven School の図解ツールで作成</p>
+  </footer>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>lucide.createIcons();</script>
+</body>
+</html>

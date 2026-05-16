@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+  <meta name="googlebot" content="noindex, nofollow">
+  <meta property="og:title" content="HGSSバトルタワー100連勝の考え方">
+  <meta property="og:description" content="サンダー・メタグロス・スイクンのパーティを例に、連勝を伸ばす役割分担・操作の要点・運との付き合い方を図解で整理します。">
+  <meta property="og:type" content="article">
+  <title>HGSSバトルタワー100連勝の考え方</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23FFFFFF'/><rect x='8' y='8' width='84' height='84' rx='14' fill='none' stroke='%233B82F6' stroke-width='4'/><circle cx='32' cy='40' r='10' fill='%233B82F6' opacity='0.8'/><circle cx='68' cy='40' r='10' fill='%2360A5FA' opacity='0.8'/><rect x='25' y='62' width='50' height='6' rx='3' fill='%2394A3B8' opacity='0.6'/><rect x='30' y='74' width='40' height='6' rx='3' fill='%2394A3B8' opacity='0.3'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ads: {
+              bg: '#FFFFFF',
+              surface: '#F8FAFC',
+              hover: '#F1F5F9',
+              border: '#E2E8F0',
+              accent: '#3B82F6',
+              'accent-light': '#2563EB',
+              text: '#1E293B',
+              muted: '#64748B',
+              dim: '#94A3B8',
+              positive: '#10B981',
+              negative: '#EF4444',
+              warning: '#F59E0B',
+            }
+          },
+          fontFamily: {
+            sans: ['"Noto Sans JP"', '"Hiragino Sans"', '"Hiragino Kaku Gothic ProN"', '"Yu Gothic UI"', '"Meiryo"', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      body { border-top: none !important; }
+      .rounded-xl { break-inside: avoid; }
+      .md\:flex-row { flex-direction: row !important; }
+      .md\:hidden { display: none !important; }
+      .hidden.md\:block { display: block !important; }
+      .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+      .sm\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+      .md\:mb-20 { margin-bottom: 5rem !important; }
+      .md\:py-16 { padding-top: 4rem !important; padding-bottom: 4rem !important; }
+      .bg-clip-text.text-transparent {
+        -webkit-background-clip: initial !important;
+        background-clip: initial !important;
+        color: #2563EB !important;
+        -webkit-text-fill-color: #2563EB !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-ads-bg text-slate-600 antialiased leading-relaxed border-t-4 border-ads-accent">
+  <div class="no-print max-w-3xl mx-auto px-5 pt-2 flex justify-end">
+    <button onclick="window.print()" class="flex items-center gap-1.5 text-xs text-ads-dim hover:text-ads-accent transition-colors cursor-pointer">
+      <i data-lucide="download" class="w-3.5 h-3.5"></i>
+      PDF
+    </button>
+  </div>
+  <main class="max-w-3xl mx-auto px-5 py-10 md:py-16">
+<!-- CONTENT_START -->
+
+<div class="text-center mb-8 md:mb-10">
+  <div class="inline-flex items-center gap-2 bg-ads-accent/10 text-ads-accent-light px-4 py-1.5 rounded-full text-sm font-medium mb-6">
+    <i data-lucide="gamepad-2" class="w-4 h-4"></i>
+    ゲーム攻略
+  </div>
+  <h1 class="text-2xl md:text-4xl font-black text-slate-900 tracking-tight mb-4">
+    <span class="bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent">HGSS</span>バトルタワー<br class="md:hidden" /><span class="text-slate-900">100連勝の考え方</span>
+  </h1>
+  <p class="text-lg text-ads-muted max-w-xl mx-auto leading-relaxed">
+    対象は『ポケットモンスター ハートゴールド・ソウルシルバー』の<span class="text-slate-800 font-medium">バトルタワー・シングル</span>。<br class="hidden sm:block" />
+    パーティ例は、これまで話した<span class="font-medium text-slate-800">サンダー／メタグロス／スイクン</span>です。
+  </p>
+  <p class="text-base text-ads-muted max-w-xl mx-auto mt-4">
+    ひとことで言うと ──
+  </p>
+</div>
+
+<div class="bg-ads-surface border border-ads-border rounded-2xl p-6 md:p-10 mb-6">
+  <div class="text-center mb-8">
+    <p class="text-xl md:text-2xl font-black text-slate-900 mb-2">
+      100連は<span class="text-ads-accent-light">「試行回数だけ」</span>では終わらない
+    </p>
+    <p class="text-sm text-ads-muted leading-relaxed max-w-lg mx-auto">
+      同じ強さのパーティでも、交代の読み・回復のタイミングで勝率は変わる。<br />
+      一方で、急所や先制のツメなど<span class="font-medium text-slate-700">タワー由来の運</span>もゼロにはできない。
+    </p>
+  </div>
+
+  <div class="grid md:grid-cols-2 gap-4 mb-8">
+    <div class="rounded-xl border-2 border-emerald-500/20 bg-emerald-500/5 p-5">
+      <div class="flex items-center gap-2 mb-3">
+        <div class="w-10 h-10 rounded-lg bg-emerald-500/15 flex items-center justify-center">
+          <i data-lucide="brain" class="w-5 h-5 text-emerald-700"></i>
+        </div>
+        <div>
+          <div class="font-bold text-slate-900 text-sm">操作・読み（減らせる側）</div>
+          <div class="text-[11px] text-emerald-700/90">必要な挑戦回数を下げる</div>
+        </div>
+      </div>
+      <ul class="text-xs text-slate-600 space-y-2 leading-relaxed">
+        <li class="flex gap-2"><span class="text-emerald-600 font-bold shrink-0">・</span>先頭を固定せず、相手の先発でサンダー／グロスを選ぶ</li>
+        <li class="flex gap-2"><span class="text-emerald-600 font-bold shrink-0">・</span>はねやすめは「地面技がある相手」との相性を見てから</li>
+        <li class="flex gap-2"><span class="text-emerald-600 font-bold shrink-0">・</span>瞑想は「積み切れるターン」を取りにいく</li>
+      </ul>
+    </div>
+    <div class="rounded-xl border-2 border-amber-500/25 bg-amber-500/5 p-5">
+      <div class="flex items-center gap-2 mb-3">
+        <div class="w-10 h-10 rounded-lg bg-amber-500/15 flex items-center justify-center">
+          <i data-lucide="dices" class="w-5 h-5 text-amber-700"></i>
+        </div>
+        <div>
+          <div class="font-bold text-slate-900 text-sm">タワー由来の運（ゼロにできない）</div>
+          <div class="text-[11px] text-amber-800/90">試行回数で「越える」部分</div>
+        </div>
+      </div>
+      <ul class="text-xs text-slate-600 space-y-2 leading-relaxed">
+        <li class="flex gap-2"><span class="text-amber-600 font-bold shrink-0">・</span>急所・光の粉・ゆうしょうのツメ・命中揺らぎ</li>
+        <li class="flex gap-2"><span class="text-amber-600 font-bold shrink-0">・</span>眠り・麻痺のターン数、相手の持ち物発動</li>
+        <li class="flex gap-2"><span class="text-amber-600 font-bold shrink-0">・</span>理不尽な一戦は「記録更新のコスト」として割り切る</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="flex flex-col items-center gap-2">
+    <div class="flex items-center gap-2 text-xs text-ads-muted bg-white border border-ads-border rounded-full px-4 py-2">
+      <i data-lucide="git-branch" class="w-3.5 h-3.5 text-ads-accent"></i>
+      腕で勝ち筋を増やすほど、同じ100連に到達するまでの「運の総量」は減りやすい
+    </div>
+  </div>
+</div>
+
+<p class="text-center text-ads-muted mb-10 md:mb-12">
+  次に、この3匹が「何を担当するチームか」を一枚に整理します。
+</p>
+
+<div class="mb-12 md:mb-16">
+  <h2 class="text-lg font-black text-slate-900 mb-2 flex items-center gap-2">
+    <i data-lucide="layout-grid" class="w-5 h-5 text-ads-accent"></i>
+    3匹の役割（全体像）
+  </h2>
+  <p class="text-sm text-ads-muted mb-6 leading-relaxed">
+    電（ひこう）・はがね・みずの組み合わせは、<span class="font-medium text-slate-700">地面への耐性の出し分け</span>と、<span class="font-medium text-slate-700">長期戦（瞑想）と短期突破（グロス）</span>の補完がしやすいのが強みです。
+  </p>
+
+  <div class="relative rounded-2xl border border-ads-border bg-white p-6 md:p-8">
+    <div class="flex flex-col md:flex-row items-stretch justify-center gap-4 md:gap-3">
+      <div class="flex-1 rounded-xl border border-yellow-500/25 bg-yellow-500/5 p-4 text-center">
+        <div class="w-12 h-12 mx-auto rounded-xl bg-yellow-400/20 border border-yellow-500/30 flex items-center justify-center mb-3">
+          <i data-lucide="zap" class="w-6 h-6 text-yellow-600"></i>
+        </div>
+        <div class="font-bold text-slate-900">サンダー</div>
+        <div class="text-[11px] text-ads-muted mt-1 mb-2">たべのこし／おくびょう</div>
+        <div class="text-xs text-slate-600 leading-relaxed text-left">
+          特殊で削り、<span class="font-medium text-slate-800">はねやすめ</span>で粘る。<span class="font-medium text-slate-800">とんぼがえり</span>でスイクンやグロスに試合を渡す。
+        </div>
+      </div>
+
+      <div class="hidden md:flex items-center justify-center text-ads-dim">
+        <i data-lucide="arrow-right" class="w-5 h-5"></i>
+      </div>
+      <div class="flex md:hidden items-center justify-center text-ads-dim py-1">
+        <i data-lucide="arrow-down" class="w-5 h-5"></i>
+      </div>
+
+      <div class="flex-1 rounded-xl border border-slate-400/30 bg-slate-500/5 p-4 text-center">
+        <div class="w-12 h-12 mx-auto rounded-xl bg-slate-400/20 border border-slate-500/25 flex items-center justify-center mb-3">
+          <i data-lucide="shield" class="w-6 h-6 text-slate-600"></i>
+        </div>
+        <div class="font-bold text-slate-900">メタグロス</div>
+        <div class="text-[11px] text-ads-muted mt-1 mb-2">ラムのみ／いじっぱり</div>
+        <div class="text-xs text-slate-600 leading-relaxed text-left">
+          <span class="font-medium text-slate-800">バレットパンチ・コメットパンチ・じしん・だいばくはつ</span>。<span class="font-medium text-slate-800">ラム</span>で状態異常を一度リセット。だいばくはつは相手の残りHPと状況を見て切る。
+        </div>
+      </div>
+
+      <div class="hidden md:flex items-center justify-center text-ads-dim">
+        <i data-lucide="arrow-right" class="w-5 h-5"></i>
+      </div>
+      <div class="flex md:hidden items-center justify-center text-ads-dim py-1">
+        <i data-lucide="arrow-down" class="w-5 h-5"></i>
+      </div>
+
+      <div class="flex-1 rounded-xl border border-cyan-500/25 bg-cyan-500/5 p-4 text-center">
+        <div class="w-12 h-12 mx-auto rounded-xl bg-cyan-400/15 border border-cyan-500/25 flex items-center justify-center mb-3">
+          <i data-lucide="droplets" class="w-6 h-6 text-cyan-700"></i>
+        </div>
+        <div class="font-bold text-slate-900">スイクン</div>
+        <div class="text-[11px] text-ads-muted mt-1 mb-2">カゴのみ／HB厚め＋余りとくこう</div>
+        <div class="text-xs text-slate-600 leading-relaxed text-left">
+          <span class="font-medium text-slate-800">なみのり・れいとうビーム・瞑想・ねむる</span>。耐久を固めつつとくこうにも振り、瞑想後の抜けを早める。<span class="font-medium text-slate-800">ねむる＋カゴ</span>で一度まとめて回復。
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-6 pt-6 border-t border-ads-border/70">
+      <p class="text-xs text-ads-muted text-center leading-relaxed">
+        いわ技はサンダーに刺さりやすい／瞑想戦は時間がかかるため、サンダーは「長引かせず殴って人数を減らす」動きと相性がよい。
+      </p>
+    </div>
+  </div>
+</div>
+
+<div class="mb-12 md:mb-16">
+  <h2 class="text-lg font-black text-slate-900 mb-2 flex items-center gap-2">
+    <i data-lucide="list-ordered" class="w-5 h-5 text-ads-accent"></i>
+    1戦の考え方（基本の型）
+  </h2>
+  <p class="text-sm text-ads-muted mb-6 leading-relaxed">
+    すべての相手に同じ手順が最適、とは限りません。ここでは「迷ったときの思考の骨格」です。
+  </p>
+
+  <div class="space-y-3">
+    <div class="flex gap-3 items-start rounded-xl border border-ads-border bg-white p-4">
+      <div class="w-8 h-8 shrink-0 rounded-lg bg-ads-accent text-white font-black text-sm flex items-center justify-center">1</div>
+      <div>
+        <div class="font-bold text-slate-900 text-sm mb-1">先頭を選ぶ</div>
+        <p class="text-xs text-slate-600 leading-relaxed">いわ・こおりが強そうならサンダーを出しっぱなしにしにくい。地面が重いならサンダー優先、物理の壁が厚いならグロスを見る、など。</p>
+      </div>
+    </div>
+    <div class="flex gap-3 items-start rounded-xl border border-ads-border bg-white p-4">
+      <div class="w-8 h-8 shrink-0 rounded-lg bg-ads-accent text-white font-black text-sm flex items-center justify-center">2</div>
+      <div>
+        <div class="font-bold text-slate-900 text-sm mb-1">サンダーで「人数とHP」を稼ぐ</div>
+        <p class="text-xs text-slate-600 leading-relaxed">10まんボルト／めざパ（こおり）で抜けそうなら攻める。粘るならはねやすめ＋たべのこし。交代したい局面はとんぼがえり。</p>
+      </div>
+    </div>
+    <div class="flex gap-3 items-start rounded-xl border border-ads-border bg-white p-4">
+      <div class="w-8 h-8 shrink-0 rounded-lg bg-ads-accent text-white font-black text-sm flex items-center justify-center">3</div>
+      <div>
+        <div class="font-bold text-slate-900 text-sm mb-1">グロスで「物理の壁」を崩す</div>
+        <p class="text-xs text-slate-600 leading-relaxed">バレットパンチで詰め、コメットパンチ・じしんで押す。窮地ならだいばくはつ。ラムは一回きり。やけど・麻痺を踏んだら、そのターンの殴り方（続行か交代か）をはっきり決める。</p>
+      </div>
+    </div>
+    <div class="flex gap-3 items-start rounded-xl border border-ads-border bg-white p-4">
+      <div class="w-8 h-8 shrink-0 rounded-lg bg-ads-accent text-white font-black text-sm flex items-center justify-center">4</div>
+      <div>
+        <div class="font-bold text-slate-900 text-sm mb-1">スイクンで「残りを畳む」</div>
+        <p class="text-xs text-slate-600 leading-relaxed">HBで受けつつとくこうも載せているので、瞑想後のなみのり／れいとうで畳みやすい。瞑想が積めそうな相手なら積み切り。カゴ消費後のねむるは2ターン眠りのリスクがあるので、交代先を頭に置く。</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-12 md:mb-16">
+  <div class="rounded-2xl border border-ads-border bg-ads-surface p-6">
+    <h3 class="font-bold text-slate-900 mb-3 flex items-center gap-2">
+      <i data-lucide="zap" class="w-4 h-4 text-yellow-600"></i>
+      サンダー（採用構成）
+    </h3>
+    <dl class="text-xs text-slate-600 space-y-2">
+      <div class="flex justify-between gap-2 border-b border-ads-border/60 pb-2">
+        <dt class="text-ads-dim shrink-0">わざ</dt>
+        <dd class="text-right">10まんボルト／はねやすめ／めざパ（こおり）／とんぼがえり</dd>
+      </div>
+      <div class="flex justify-between gap-2 border-b border-ads-border/60 pb-2">
+        <dt class="text-ads-dim shrink-0">努力値</dt>
+        <dd class="text-right">H100・C252・残りS（おくびょう）</dd>
+      </div>
+    </dl>
+    <div class="mt-4 rounded-lg bg-amber-500/10 border border-amber-500/20 p-3">
+      <p class="text-[11px] text-amber-900 leading-relaxed">
+        <span class="font-bold">注意：</span>第4世代では、はねやすめ使用ターンはひこうタイプを失うため、そのターンに地面技を受けると不利になりやすい。地面が読めるなら、とんぼで一度下げる・こおりめざパで先に処理、など。
+      </p>
+    </div>
+  </div>
+
+  <div class="rounded-2xl border border-ads-border bg-ads-surface p-6">
+    <h3 class="font-bold text-slate-900 mb-3 flex items-center gap-2">
+      <i data-lucide="shield" class="w-4 h-4 text-slate-600"></i>
+      メタグロス（採用構成）
+    </h3>
+    <dl class="text-xs text-slate-600 space-y-2">
+      <div class="flex justify-between gap-2 border-b border-ads-border/60 pb-2">
+        <dt class="text-ads-dim shrink-0">わざ</dt>
+        <dd class="text-right">バレットパンチ／コメットパンチ／じしん／だいばくはつ</dd>
+      </div>
+      <div class="flex justify-between gap-2 border-b border-ads-border/60 pb-2">
+        <dt class="text-ads-dim shrink-0">もちもの</dt>
+        <dd class="text-right">ラムのみ</dd>
+      </div>
+      <div class="flex justify-between gap-2 border-b border-ads-border/60 pb-2">
+        <dt class="text-ads-dim shrink-0">性格</dt>
+        <dd class="text-right">いじっぱり（こうげき↑ すばやさ↓）</dd>
+      </div>
+      <div class="flex justify-between gap-2 border-b border-ads-border/60 pb-2">
+        <dt class="text-ads-dim shrink-0">努力値</dt>
+        <dd class="text-right">A252・S約50・残りH（Aは252で打ち止め）</dd>
+      </div>
+    </dl>
+    <div class="mt-4 rounded-lg bg-slate-100 border border-ads-border/80 p-3">
+      <p class="text-[11px] text-slate-700 leading-relaxed">
+        第4世代のだいばくはつは、使用時に自分のぼうぎょが半分扱いになる。相手の残りHPと自分の体力を見てから使う。
+      </p>
+    </div>
+  </div>
+
+  <div class="rounded-2xl border border-ads-border bg-ads-surface p-6">
+    <h3 class="font-bold text-slate-900 mb-3 flex items-center gap-2">
+      <i data-lucide="droplets" class="w-4 h-4 text-cyan-700"></i>
+      スイクン（採用構成）
+    </h3>
+    <dl class="text-xs text-slate-600 space-y-2">
+      <div class="flex justify-between gap-2 border-b border-ads-border/60 pb-2">
+        <dt class="text-ads-dim shrink-0">わざ</dt>
+        <dd class="text-right">なみのり／れいとうビーム／めいそう／ねむる</dd>
+      </div>
+      <div class="flex justify-between gap-2 border-b border-ads-border/60 pb-2">
+        <dt class="text-ads-dim shrink-0">もちもの</dt>
+        <dd class="text-right">カゴのみ（ねむる直後に一度だけ即起き）</dd>
+      </div>
+      <div class="flex justify-between gap-2 border-b border-ads-border/60 pb-2">
+        <dt class="text-ads-dim shrink-0">努力値</dt>
+        <dd class="text-right">H252・B252・とくこう6（HBを厚くし、余りをとくこうへ）</dd>
+      </div>
+    </dl>
+    <p class="text-xs text-slate-600 mt-4 leading-relaxed">
+      耐久（いわ・ぶつり両方）を厚くしつつ、とくこうに6振りで瞑想後の<span class="font-medium text-slate-800">なみのり／れいとう</span>の抜けを補強。カゴ消費後のねむるは交代先（サンダー・グロス）を意識する。
+    </p>
+  </div>
+</div>
+
+<div class="rounded-2xl border border-ads-border bg-white p-6 md:p-8 mb-12 md:mb-16">
+  <h2 class="text-lg font-black text-slate-900 mb-4 flex items-center gap-2">
+    <i data-lucide="help-circle" class="w-5 h-5 text-ads-accent"></i>
+    誤解しやすいポイント
+  </h2>
+  <div class="grid md:grid-cols-2 gap-4">
+    <div class="rounded-xl border border-red-200 bg-red-50/80 p-4">
+      <div class="flex items-center gap-2 text-red-800 font-bold text-sm mb-2">
+        <i data-lucide="x-circle" class="w-4 h-4"></i>
+        誤解
+      </div>
+      <p class="text-xs text-slate-700 leading-relaxed">100連は運ゲーだから、強いパーティを揃えたあとは試行回数だけ。</p>
+    </div>
+    <div class="rounded-xl border border-emerald-200 bg-emerald-50/80 p-4">
+      <div class="flex items-center gap-2 text-emerald-800 font-bold text-sm mb-2">
+        <i data-lucide="check-circle" class="w-4 h-4"></i>
+        整理すると
+      </div>
+      <p class="text-xs text-slate-700 leading-relaxed">運は消せないが、交代・回復・瞑想のタイミングで<span class="font-medium">負け方のパターン</span>は減らせる。結果として、100に届くまでの平均試行数は下がりやすい。</p>
+    </div>
+  </div>
+</div>
+
+<div class="mb-10">
+  <h2 class="text-lg font-black text-slate-900 mb-4 flex items-center gap-2">
+    <i data-lucide="clipboard-check" class="w-5 h-5 text-ads-accent"></i>
+    連勝を伸ばすためのチェックリスト
+  </h2>
+  <ul class="space-y-2 text-sm text-slate-600">
+    <li class="flex gap-2 items-start"><i data-lucide="check" class="w-4 h-4 text-ads-accent shrink-0 mt-0.5"></i><span>とくこうの努力値は<span class="font-medium text-slate-800">252で打ち止め</span>（255は同じ結果になりやすく、3を他に回せる）</span></li>
+    <li class="flex gap-2 items-start"><i data-lucide="check" class="w-4 h-4 text-ads-accent shrink-0 mt-0.5"></i><span>めざパ（こおり）の個体が弱いと、抜け残しで長期戦が増える。余力があれば個体を確認</span></li>
+    <li class="flex gap-2 items-start"><i data-lucide="check" class="w-4 h-4 text-ads-accent shrink-0 mt-0.5"></i><span>スイクンはH252・B252・とくこう6が無駄のない配分。カゴは1回きりで、2回目以降のねむるはリスク管理が要る</span></li>
+    <li class="flex gap-2 items-start"><i data-lucide="check" class="w-4 h-4 text-ads-accent shrink-0 mt-0.5"></i><span>負けた相手はメモしておくと、次の挑戦で同じ負けを減らせる</span></li>
+  </ul>
+</div>
+
+<p class="text-xs text-ads-dim leading-relaxed border-t border-ads-border/40 pt-6">
+  本ページは攻略の考え方を整理したものであり、ダメージ計算の厳密値や全トレーナー一覧は含みません。ゲーム内の表記・技名はプレイ環境に合わせて読み替えてください。
+</p>
+
+<!-- CONTENT_END -->
+  </main>
+  <footer class="max-w-3xl mx-auto px-5 pb-10 pt-6 border-t border-ads-border/30">
+    <p class="text-xs text-ads-dim text-center">AI-Driven School の図解ツールで作成</p>
+  </footer>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>lucide.createIcons();</script>
+</body>
+</html>

@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+  <meta name="googlebot" content="noindex, nofollow">
+  <meta property="og:title" content="AIエージェントのコンテキストエンジニアリング">
+  <meta property="og:description" content="Anthropicの解説記事の要点。プロンプトを超えた「文脈の設計」と長期タスクの技法を整理。">
+  <meta property="og:type" content="article">
+  <title>AIエージェントのコンテキストエンジニアリング</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23FFFFFF'/><rect x='8' y='8' width='84' height='84' rx='14' fill='none' stroke='%233B82F6' stroke-width='4'/><circle cx='32' cy='40' r='10' fill='%233B82F6' opacity='0.8'/><circle cx='68' cy='40' r='10' fill='%2360A5FA' opacity='0.8'/><rect x='25' y='62' width='50' height='6' rx='3' fill='%2394A3B8' opacity='0.6'/><rect x='30' y='74' width='40' height='6' rx='3' fill='%2394A3B8' opacity='0.3'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ads: {
+              bg: '#FFFFFF',
+              surface: '#F8FAFC',
+              hover: '#F1F5F9',
+              border: '#E2E8F0',
+              accent: '#3B82F6',
+              'accent-light': '#2563EB',
+              text: '#1E293B',
+              muted: '#64748B',
+              dim: '#94A3B8',
+              positive: '#10B981',
+              negative: '#EF4444',
+              warning: '#F59E0B',
+            }
+          },
+          fontFamily: {
+            sans: ['"Noto Sans JP"', '"Hiragino Sans"', '"Hiragino Kaku Gothic ProN"', '"Yu Gothic UI"', '"Meiryo"', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      body { border-top: none !important; }
+      .rounded-xl { break-inside: avoid; }
+      .md\:flex-row { flex-direction: row !important; }
+      .md\:hidden { display: none !important; }
+      .hidden.md\:block { display: block !important; }
+      .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+      .sm\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+      .md\:mb-20 { margin-bottom: 5rem !important; }
+      .md\:py-16 { padding-top: 4rem !important; padding-bottom: 4rem !important; }
+      .bg-clip-text.text-transparent {
+        -webkit-background-clip: initial !important;
+        background-clip: initial !important;
+        color: #2563EB !important;
+        -webkit-text-fill-color: #2563EB !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-ads-bg text-slate-600 antialiased leading-relaxed border-t-4 border-ads-accent">
+  <div class="no-print max-w-3xl mx-auto px-5 pt-2 flex justify-end">
+    <button onclick="window.print()" class="flex items-center gap-1.5 text-xs text-ads-dim hover:text-ads-accent transition-colors cursor-pointer">
+      <i data-lucide="download" class="w-3.5 h-3.5"></i>
+      PDF
+    </button>
+  </div>
+  <main class="max-w-3xl mx-auto px-5 py-10 md:py-16">
+<!-- CONTENT_START -->
+
+<div class="text-center mb-8 md:mb-10">
+  <div class="inline-flex items-center gap-2 bg-ads-accent/10 text-ads-accent-light px-4 py-1.5 rounded-full text-sm font-medium mb-6">
+    <i data-lucide="layers" class="w-4 h-4"></i>
+    開発・AI
+  </div>
+  <h1 class="text-3xl md:text-4xl font-black text-slate-900 tracking-tight mb-4">
+    <span class="bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent">コンテキスト</span>エンジニアリング
+  </h1>
+  <p class="text-sm text-ads-dim mb-2">Anthropic「Effective context engineering for AI agents」要約</p>
+  <p class="text-lg text-ads-muted max-w-xl mx-auto leading-relaxed">
+    ひとことで言うと ──
+  </p>
+</div>
+
+<div class="bg-ads-surface border border-ads-border rounded-2xl p-6 md:p-10 mb-10">
+  <div class="text-center mb-8">
+    <p class="text-xl md:text-2xl font-black text-slate-900 mb-2">
+      毎回「モデルに何を<span class="text-ads-accent-light">読ませるか</span>」を設計する
+    </p>
+    <p class="text-sm text-ads-muted">
+      言い回し（プロンプト）だけでなく、ツール結果・履歴・外部データまで含めたトークン全体を最適化する
+    </p>
+  </div>
+
+  <div class="grid md:grid-cols-2 gap-4 mb-8">
+    <div class="rounded-xl border border-ads-border bg-white p-5">
+      <div class="flex items-center gap-2 text-xs font-bold text-slate-500 uppercase tracking-wide mb-3">
+        <i data-lucide="message-square" class="w-4 h-4 text-slate-400"></i>
+        プロンプトエンジニアリング
+      </div>
+      <p class="text-sm text-slate-700 leading-relaxed">指示文の書き方・構成に焦点。一回の推論で効かせる言葉を磨くイメージ。</p>
+    </div>
+    <div class="rounded-xl border-2 border-ads-accent/25 bg-ads-accent/5 p-5">
+      <div class="flex items-center gap-2 text-xs font-bold text-ads-accent-light uppercase tracking-wide mb-3">
+        <i data-lucide="orbit" class="w-4 h-4"></i>
+        コンテキストエンジニアリング
+      </div>
+      <p class="text-sm text-slate-700 leading-relaxed">各ターンで文脈に入れる情報を<strong class="text-slate-900">選び直す</strong>。エージェントのループほど重要度が上がる。</p>
+    </div>
+  </div>
+
+  <div class="flex flex-wrap justify-center gap-2">
+    <span class="inline-flex items-center gap-1.5 rounded-full border border-ads-border bg-white px-3 py-1 text-xs text-slate-700">
+      <i data-lucide="terminal" class="w-3.5 h-3.5 text-ads-accent"></i> ツール定義
+    </span>
+    <span class="inline-flex items-center gap-1.5 rounded-full border border-ads-border bg-white px-3 py-1 text-xs text-slate-700">
+      <i data-lucide="history" class="w-3.5 h-3.5 text-violet-500"></i> メッセージ履歴
+    </span>
+    <span class="inline-flex items-center gap-1.5 rounded-full border border-ads-border bg-white px-3 py-1 text-xs text-slate-700">
+      <i data-lucide="database" class="w-3.5 h-3.5 text-emerald-600"></i> 取得データ
+    </span>
+    <span class="inline-flex items-center gap-1.5 rounded-full border border-ads-border bg-white px-3 py-1 text-xs text-slate-700">
+      <i data-lucide="plug" class="w-3.5 h-3.5 text-amber-600"></i> MCP など
+    </span>
+  </div>
+</div>
+
+<p class="text-center text-ads-muted mb-12">以下、記事の論点を順に整理します。</p>
+
+<section class="mb-12">
+  <h2 class="text-xl font-black text-slate-900 mb-4 flex items-center gap-2">
+    <i data-lucide="alert-circle" class="w-6 h-6 text-amber-500"></i>
+    なぜ「文脈の設計」が効くのか
+  </h2>
+  <div class="rounded-2xl border border-ads-border bg-white p-6">
+    <p class="text-sm text-slate-700 mb-4 leading-relaxed">
+      ウィンドウが長くなると、必要な情報の<strong class="text-slate-900">想起精度が落ちる</strong>傾向がある（いわゆる context rot）。トークンが増えるほど、トークン同士の関係を扱う負荷が増え、モデルが「どこに注意を配るか」が難しくなる、という説明です。
+    </p>
+    <div class="flex flex-col sm:flex-row items-stretch gap-3">
+      <div class="flex-1 rounded-xl bg-amber-500/5 border border-amber-500/20 p-4 text-center">
+        <p class="text-xs font-bold text-amber-800 mb-1">注意の予算</p>
+        <p class="text-xs text-slate-600">新しいトークンは予算を消費する</p>
+      </div>
+      <div class="flex items-center justify-center text-ads-dim">
+        <i data-lucide="arrow-right" class="w-5 h-5 hidden sm:block"></i>
+        <i data-lucide="arrow-down" class="w-5 h-5 sm:hidden"></i>
+      </div>
+      <div class="flex-1 rounded-xl bg-emerald-500/5 border border-emerald-500/20 p-4 text-center">
+        <p class="text-xs font-bold text-emerald-800 mb-1">方針</p>
+        <p class="text-xs text-slate-600">信号が強く、できるだけ少ない集合を載せる</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="mb-12">
+  <h2 class="text-xl font-black text-slate-900 mb-4 flex items-center gap-2">
+    <i data-lucide="layout-template" class="w-6 h-6 text-ads-accent"></i>
+    文脈の部品ごとの指針
+  </h2>
+  <div class="space-y-4">
+    <div class="rounded-xl border border-ads-border bg-ads-surface p-5">
+      <h3 class="font-bold text-slate-900 text-sm mb-2">システムプロンプト</h3>
+      <p class="text-sm text-slate-700 leading-relaxed">具体と抽象のバランス（硬すぎる分岐だらけも、曖昧すぎる方針も避ける）。セクション分けで整理し、<strong class="text-slate-900">最小だが不足しない</strong>情報から試して、失敗に応じて足す。</p>
+    </div>
+    <div class="rounded-xl border border-ads-border bg-ads-surface p-5">
+      <h3 class="font-bold text-slate-900 text-sm mb-2">ツール</h3>
+      <p class="text-sm text-slate-700 leading-relaxed">返却はトークン効率よく。役割が重ならず、人間が「この状況ではこのツール」と言い切れる粒度に。迷うツール群はエージェントも迷う。</p>
+    </div>
+    <div class="rounded-xl border border-ads-border bg-ads-surface p-5">
+      <h3 class="font-bold text-slate-900 text-sm mb-2">Few-shot 例</h3>
+      <p class="text-sm text-slate-700 leading-relaxed">例外の列挙より、<strong class="text-slate-900">多様で代表的な例</strong>を少数。例は説明を圧縮する「図」に近い。</p>
+    </div>
+  </div>
+</section>
+
+<section class="mb-12">
+  <h2 class="text-xl font-black text-slate-900 mb-4 flex items-center gap-2">
+    <i data-lucide="search" class="w-6 h-6 text-cyan-600"></i>
+    取得：事前に全部 vs ジャストインタイム
+  </h2>
+  <div class="rounded-2xl border border-ads-border overflow-hidden">
+    <div class="grid md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-ads-border">
+      <div class="p-5 bg-white">
+        <p class="text-xs font-bold text-slate-500 mb-2">事前取得</p>
+        <p class="text-sm text-slate-700">埋め込み検索などで推論前に広く載せる。速いが、不要な塊も入りやすい。</p>
+      </div>
+      <div class="p-5 bg-cyan-500/5">
+        <p class="text-xs font-bold text-cyan-800 mb-2">JIT（実行時）</p>
+        <p class="text-sm text-slate-700">パス・URL・クエリなど<strong class="text-slate-900">参照だけ</strong>持ち、ツールで必要分だけ読む。人がブックマークやファイル名で探すのに近い。</p>
+      </div>
+    </div>
+    <div class="px-5 py-3 bg-ads-surface border-t border-ads-border text-xs text-ads-muted">
+      速さが要る部分は事前取得、深掘りは自律探索、のハイブリッドも有効。タスクとデータの更新頻度で線引き。
+    </div>
+  </div>
+</section>
+
+<section class="mb-12">
+  <h2 class="text-xl font-black text-slate-900 mb-4 flex items-center gap-2">
+    <i data-lucide="timer" class="w-6 h-6 text-violet-600"></i>
+    長時間タスクの三つの手
+  </h2>
+  <div class="grid sm:grid-cols-3 gap-3">
+    <div class="rounded-xl border border-ads-border bg-white p-4">
+      <div class="w-10 h-10 rounded-lg bg-violet-500/10 flex items-center justify-center mb-3">
+        <i data-lucide="compress" class="w-5 h-5 text-violet-600"></i>
+      </div>
+      <h3 class="font-bold text-slate-900 text-sm mb-1">Compaction</h3>
+      <p class="text-xs text-slate-600 leading-relaxed">上限近くで要約し新しいウィンドウへ。捨てすぎ注意。古いツール生ログの削除は軽い一手。</p>
+    </div>
+    <div class="rounded-xl border border-ads-border bg-white p-4">
+      <div class="w-10 h-10 rounded-lg bg-blue-500/10 flex items-center justify-center mb-3">
+        <i data-lucide="notebook-pen" class="w-5 h-5 text-ads-accent"></i>
+      </div>
+      <h3 class="font-bold text-slate-900 text-sm mb-1">構造化メモ</h3>
+      <p class="text-xs text-slate-600 leading-relaxed">ウィンドウ外に TODO や NOTES を書き、後で読み戻す。状態の持ち越し。</p>
+    </div>
+    <div class="rounded-xl border border-ads-border bg-white p-4">
+      <div class="w-10 h-10 rounded-lg bg-emerald-500/10 flex items-center justify-center mb-3">
+        <i data-lucide="users" class="w-5 h-5 text-emerald-600"></i>
+      </div>
+      <h3 class="font-bold text-slate-900 text-sm mb-1">サブエージェント</h3>
+      <p class="text-xs text-slate-600 leading-relaxed">深い探索は別ウィンドウ、本隊には要約だけ返す。調査と統合の分離。</p>
+    </div>
+  </div>
+</section>
+
+<section class="rounded-2xl border border-ads-accent/20 bg-ads-accent/5 p-6 md:p-8 mb-8">
+  <h2 class="text-lg font-black text-slate-900 mb-3">結論（記事の芯）</h2>
+  <p class="text-sm text-slate-700 leading-relaxed mb-4">
+    モデルが強くなるほど、一文の妙より<strong class="text-slate-900">各ステップで文脈に載せる情報の選別</strong>が効く。手法は変わっても、「コンテキストは貴重な有限資源」という見方は残る、というメッセージです。
+  </p>
+  <p class="text-xs text-ads-dim">
+    出典:
+    <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents" class="text-ads-accent-light hover:underline" target="_blank" rel="noopener noreferrer">Anthropic Engineering — Effective context engineering for AI agents</a>
+  </p>
+</section>
+
+<!-- CONTENT_END -->
+  </main>
+  <footer class="max-w-3xl mx-auto px-5 pb-10 pt-6 border-t border-ads-border/30">
+    <p class="text-xs text-ads-dim text-center">AI-Driven School の図解ツールで作成</p>
+  </footer>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>lucide.createIcons();</script>
+</body>
+</html>
